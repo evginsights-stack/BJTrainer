@@ -94,7 +94,7 @@ h1.title { margin: 0; font-size: 26px; letter-spacing: -.02em; }
 .tray::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(90deg, transparent 0 calc(var(--tick) - 1.5px), rgba(255,200,90,.55) calc(var(--tick) - 1.5px) var(--tick)); }
 .tray i { position: absolute; left: 0; top: 0; bottom: 0; width: 0%; background: repeating-linear-gradient(90deg, #f4f1e8 0 2px, #cfcabb 2px 3px); transition: width .5s var(--ease); }
 .tray-label { font-size: 9px; white-space: nowrap; letter-spacing: .12em; color: rgba(255,255,255,.5); text-transform: uppercase; font-weight: 700; }
-.dealer-label { font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: rgba(255,255,255,.6); font-weight: 700; margin-bottom: 6px; }
+.dealer-label { font-size: var(--fs-n, 11px); letter-spacing: .16em; text-transform: uppercase; color: rgba(255,255,255,.6); font-weight: 700; margin-bottom: 6px; }
 
 .status-line { position: absolute; left: 50%; transform: translateX(-50%); top: 47%; z-index: 6; display: flex; flex-direction: column; gap: 6px; align-items: center; pointer-events: none; width: min(94%, 520px); }
 .toast { pointer-events: auto; font-size: 13px; font-weight: 600; padding: 8px 14px; border-radius: 99px; background: rgba(8,20,14,.88); border: 1px solid var(--line); backdrop-filter: blur(8px); animation: toastIn .35s var(--ease); text-align: center; }
@@ -109,7 +109,7 @@ h1.title { margin: 0; font-size: 26px; letter-spacing: -.02em; }
 .seats { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; padding: 4px 0 0; position: relative; z-index: 2; }
 .bots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; align-content: start; }
 .seat { position: relative; border-radius: 16px; padding: 6px 4px 8px; display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; transition: background .25s, box-shadow .25s; }
-.seat .nm { font-size: 10px; letter-spacing: .13em; text-transform: uppercase; color: rgba(255,255,255,.55); font-weight: 700; }
+.seat .nm { font-size: var(--fs-n, 10px); letter-spacing: .13em; text-transform: uppercase; color: rgba(255,255,255,.55); font-weight: 700; }
 .seat.me { background: rgba(0,0,0,.18); padding: 8px 6px 10px; }
 .seat.me .nm { color: var(--gold); }
 .seat.active { background: rgba(227,192,104,.10); box-shadow: 0 0 0 1.5px rgba(227,192,104,.55), 0 0 26px rgba(227,192,104,.12); }
@@ -120,15 +120,13 @@ h1.title { margin: 0; font-size: 26px; letter-spacing: -.02em; }
 .cards .card + .card { margin-left: calc(var(--cw) * -.52); }
 .seat.me .cards { --cw: 66px; } .seat.me .cards .card + .card { margin-left: calc(var(--cw) * -.4); }
 .dealer-zone .cards { --cw: 56px; } .dealer-zone .cards .card + .card { margin-left: calc(var(--cw) * -.4); }
-.meta { display: flex; align-items: center; gap: 5px; min-height: 22px; flex-wrap: wrap; justify-content: center; }
-.total { font-size: 13px; font-weight: 750; padding: 1px 8px; border-radius: 99px; background: rgba(0,0,0,.42); min-width: 28px; text-align: center; }
-.seat.me .total, .dealer-zone .total { font-size: 15px; padding: 2px 11px; }
+.meta { display: flex; align-items: center; gap: .35em; font-size: var(--fs-t, 13px); min-height: 1.7em; flex-wrap: wrap; justify-content: center; }
+.total { font-size: var(--fs-t, 13px); font-weight: 750; padding: .1em .6em; border-radius: 99px; background: rgba(0,0,0,.42); min-width: 2.1em; text-align: center; }
 .total.bust { background: rgba(255,107,107,.3); color: #ffd0d0; }
-.total small { font-weight: 600; opacity: .65; font-size: 10px; margin-left: 2px; }
-.bet { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 700; color: var(--gold); background: rgba(0,0,0,.38); border-radius: 99px; padding: 1px 8px 1px 4px; }
-.bet::before { content: ""; width: 12px; height: 12px; border-radius: 50%; border: 2px dashed rgba(255,255,255,.75); background: #b8392d; display: inline-block; }
-.seat.me .bet { font-size: 13px; }
-.badge { font-size: 11px; font-weight: 800; letter-spacing: .05em; padding: 2px 9px; border-radius: 99px; text-transform: uppercase; animation: pop .35s var(--ease); }
+.total small { font-weight: 600; opacity: .65; font-size: .68em; margin-left: .15em; }
+.bet { display: inline-flex; align-items: center; gap: .35em; font-size: var(--fs-b, 11px); font-weight: 700; color: var(--gold); background: rgba(0,0,0,.38); border-radius: 99px; padding: .1em .6em .1em .3em; }
+.bet::before { content: ""; width: 1.05em; height: 1.05em; border-radius: 50%; border: .16em dashed rgba(255,255,255,.75); background: #b8392d; display: inline-block; }
+.badge { font-size: var(--fs-g, 11px); font-weight: 800; letter-spacing: .05em; padding: .15em .7em; border-radius: 99px; text-transform: uppercase; animation: pop .35s var(--ease); }
 .badge.win { background: rgba(83,213,148,.22); color: #9df0c6; border: 1px solid rgba(83,213,148,.55); }
 .badge.lose { background: rgba(255,107,107,.2); color: #ffbcbc; border: 1px solid rgba(255,107,107,.5); }
 .badge.push { background: rgba(255,255,255,.12); color: #e8efe9; border: 1px solid rgba(255,255,255,.3); }
@@ -260,7 +258,6 @@ table.idx td.thr { font-weight: 800; white-space: nowrap; }
   .seat { flex: 1; max-width: 250px; transform: translateY(var(--arc, 0px)); }
   .seat.me { flex: 1.35; max-width: 380px; }
   .cards { --cw: 64px; } .seat.me .cards { --cw: 96px; }
-  .seat .nm { font-size: 11px; } .total { font-size: 14px; } .bet { font-size: 12px; }
   .dock { padding: 12px 20px calc(var(--safe-b) + 16px); min-height: 110px; }
   .actions { grid-template-columns: repeat(5, 1fr); max-width: 760px; } .actions .btn, .actions .btn:nth-child(-n+2) { grid-column: auto; min-height: 58px; font-size: 17px; }
   .chipbtn { width: 64px; height: 64px; }
@@ -270,123 +267,120 @@ table.idx td.thr { font-weight: 800; white-space: nowrap; }
 @media (max-height: 700px) and (max-width: 899px) { .dealer-zone { min-height: 96px; } .dock { min-height: 80px; } }
 @media (max-width: 380px) { .chipbtn { width: 52px; height: 52px; font-size: 14px; } .chips { gap: 7px; } }
 
-/* ------------------------------------------------- card sizing (big cards)
-   Card width scales with the screen: your own hand is the biggest, then the
-   dealer, then the bots. vh line first, dvh line second (older browsers keep
-   the vh one). :has() rules shrink your hand when you split. */
+/* ------------------------------------------------- card sizing
+   Three base widths drive everything: --mecw (your cards), --decw (dealer),
+   --bcw (bots). Cards use them directly and the totals, bets and badges scale
+   from the same numbers, so text grows with the cards. "8vh" below means
+   8vh with a dvh twin line (older browsers keep the vh one). */
+.game { --mecw: 66px; --decw: 56px; --bcw: 34px; --tm: .17; --tb: .145; --tg: .115; --tn: .085; }
+.seat.me .cards { --cw: var(--mecw); }
+.dealer-zone .cards { --cw: var(--decw); }
+.bots .cards { --cw: var(--bcw); }
+.seat.me { --fs-t: max(15px, calc(var(--mecw) * var(--tm))); --fs-b: max(13px, calc(var(--mecw) * var(--tb))); --fs-g: max(11px, calc(var(--mecw) * var(--tg))); --fs-n: max(10px, calc(var(--mecw) * var(--tn))); }
+.dealer-zone { --fs-t: max(15px, calc(var(--decw) * var(--tm))); --fs-n: max(11px, calc(var(--decw) * var(--tn))); }
+.bots .seat { --fs-t: max(13px, calc(var(--bcw) * .21)); --fs-b: max(11px, calc(var(--bcw) * .17)); --fs-g: max(10px, calc(var(--bcw) * .14)); --fs-n: max(10px, calc(var(--bcw) * .12)); }
+/* longer bot hands step down so they stay inside their slot */
+.bots .cards:has(.card:nth-child(3)) { --cw: min(var(--bcw), 14.2vw); }
+.bots .cards:has(.card:nth-child(4)) { --cw: min(var(--bcw), 11.2vw); }
+.bots .cards:has(.card:nth-child(5)) { --cw: min(var(--bcw), 9.2vw); }
+.bots .cards:has(.card:nth-child(6)) { --cw: min(var(--bcw), 7.8vw); }
+.bots .cards:has(.card:nth-child(7)) { --cw: min(var(--bcw), 6.8vw); }
+
+/* ---- phones */
 @media (max-width: 899px) {
+  .game { --tm: .13; --tb: .11; --tg: .09; --tn: .07; --decw: clamp(52px, min(20vw, 8vh), 96px); --decw: clamp(52px, min(20vw, 8dvh), 96px); --bcw: clamp(26px, min(10vw, 4.4vh), 42px); --bcw: clamp(26px, min(10vw, 4.4dvh), 42px); --mecw: clamp(66px, min(26vw, 11vh), 124px); --mecw: clamp(66px, min(26vw, 11dvh), 124px); }
   .seats { gap: 6px; }
   .bots { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 2px 0; scrollbar-width: none; }
   .bots::-webkit-scrollbar { display: none; }
   .seat.me { flex: none; }
   .dealer-zone { min-height: 0; }
-  .dealer-zone .cards { --cw: clamp(52px, min(20vw, 8vh), 96px); --cw: clamp(52px, min(20vw, 8dvh), 96px); }
-  .bots { --bcw: clamp(26px, min(10vw, 4.4vh), 42px); --bcw: clamp(26px, min(10vw, 4.4dvh), 42px); }
-  .bots .cards { --cw: var(--bcw); }
-  /* longer bot hands step down so they stay inside their column */
-  .bots .cards:has(.card:nth-child(3)) { --cw: min(var(--bcw), 14.2vw); }
-  .bots .cards:has(.card:nth-child(4)) { --cw: min(var(--bcw), 11.2vw); }
-  .bots .cards:has(.card:nth-child(5)) { --cw: min(var(--bcw), 9.2vw); }
-  .bots .cards:has(.card:nth-child(6)) { --cw: min(var(--bcw), 7.8vw); }
-  .seat.me .cards { --cw: clamp(66px, min(26vw, 11vh), 124px); --cw: clamp(66px, min(26vw, 11dvh), 124px); }
-  /* a bot that splits: put its hands side by side, smaller, so rows do not pile up */
+  /* a bot that splits: hands side by side, smaller, so rows do not pile up */
+  /* split hands stay compact on phones so all of them fit */
+  .seat.me:has(.hand + .hand) { --fs-t: 15px; --fs-b: 13px; --fs-g: 11px; }
   .bots .seat:has(.hand + .hand) .hands { flex-wrap: nowrap; gap: 4px; }
   .bots .seat:has(.hand + .hand) .cards { --cw: clamp(20px, 6.4vw, 25px); }
   .bots .seat:has(.hand + .hand) .meta { max-width: 56px; gap: 3px; }
   .bots .seat:has(.hand + .hand) .total small { display: none; }
-  .bots .seat:has(.hand + .hand) .bet { font-size: 10px; padding: 1px 6px 1px 3px; }
-  .bots .seat:has(.hand + .hand) .total { padding: 1px 7px; }
+  .bots .seat:has(.hand + .hand) .bet { font-size: 10px; }
+  .bots .seat:has(.hand + .hand) .total { font-size: 12px; }
   .game .seats .seat.me .hands:has(.hand + .hand) .cards { --cw: clamp(48px, min(16vw, 7.4vh), 72px); --cw: clamp(48px, min(16vw, 7.4dvh), 72px); }
   .game .seats .seat.me .hands:has(.hand + .hand + .hand) .cards { --cw: clamp(40px, min(12.5vw, 5.8vh), 60px); --cw: clamp(40px, min(12.5vw, 5.8dvh), 60px); }
 }
-/* up to three bots = one row of bots, so everything can be larger.
-   (:has() cannot nest, so the bigger sizes are the default here and the
-   4-5 bot layouts switch back to the base sizes above.) */
+/* phones, up to three bots = one row of bots, so everything can be larger */
 @media (max-width: 899px) and (min-height: 701px) {
-  .dealer-zone .cards { --cw: clamp(52px, min(24vw, 9.2vh), 110px); --cw: clamp(52px, min(24vw, 9.2dvh), 110px); }
-  .bots { --bcw: clamp(30px, min(14vw, 5.4vh), 62px); --bcw: clamp(30px, min(14vw, 5.4dvh), 62px); }
-  .seat.me { --mecw: clamp(70px, min(41vw, 17.8vh), 190px); --mecw: clamp(70px, min(41vw, 17.8dvh), 190px); }
-  .seat.me .cards { --cw: var(--mecw); }
+  .game { --decw: clamp(52px, min(24vw, 9.2vh), 110px); --decw: clamp(52px, min(24vw, 9.2dvh), 110px); --bcw: clamp(30px, min(14vw, 5.4vh), 62px); --bcw: clamp(30px, min(14vw, 5.4dvh), 62px); --mecw: clamp(70px, min(41vw, 17.8vh), 190px); --mecw: clamp(70px, min(41vw, 17.8dvh), 190px); }
+  .game:has(.bots .seat:nth-child(4)) { --decw: clamp(52px, min(20vw, 8vh), 96px); --decw: clamp(52px, min(20vw, 8dvh), 96px); --bcw: clamp(26px, min(10vw, 4.4vh), 42px); --bcw: clamp(26px, min(10vw, 4.4dvh), 42px); --mecw: clamp(66px, min(26vw, 11vh), 124px); --mecw: clamp(66px, min(26vw, 11dvh), 124px); }
   .seat.me .cards:has(.card:nth-child(4)) { --cw: min(var(--mecw), 40vw); }
   .seat.me .cards:has(.card:nth-child(5)) { --cw: min(var(--mecw), 34vw); }
   .seat.me .cards:has(.card:nth-child(6)) { --cw: min(var(--mecw), 29.5vw); }
   .seat.me .cards:has(.card:nth-child(7)) { --cw: min(var(--mecw), 26vw); }
-  .game:has(.bots .seat:nth-child(4)) .dealer-zone .cards { --cw: clamp(52px, min(20vw, 8vh), 96px); --cw: clamp(52px, min(20vw, 8dvh), 96px); }
-  .game:has(.bots .seat:nth-child(4)) .bots { --bcw: clamp(26px, min(10vw, 4.4vh), 42px); --bcw: clamp(26px, min(10vw, 4.4dvh), 42px); }
   .game .seats .seat.me .hands:has(.hand + .hand) .cards { --cw: clamp(48px, min(24vw, 10.6vh), 100px); --cw: clamp(48px, min(24vw, 10.6dvh), 100px); }
   .game .seats .seat.me .hands:has(.hand + .hand + .hand) .cards { --cw: clamp(44px, min(15vw, 6.6vh), 66px); --cw: clamp(44px, min(15vw, 6.6dvh), 66px); }
   .game:has(.bots .seat:nth-child(4)) .seats .seat.me .hands:has(.hand + .hand) .cards { --cw: clamp(48px, min(16vw, 7.4vh), 72px); --cw: clamp(48px, min(16vw, 7.4dvh), 72px); }
   .game:has(.bots .seat:nth-child(4)) .seats .seat.me .hands:has(.hand + .hand + .hand) .cards { --cw: clamp(40px, min(12.5vw, 5.8vh), 60px); --cw: clamp(40px, min(12.5vw, 5.8dvh), 60px); }
-  .game:has(.bots .seat:nth-child(4)) .seat.me { --mecw: clamp(66px, min(26vw, 11vh), 124px); --mecw: clamp(66px, min(26vw, 11dvh), 124px); }
 }
+/* short phones */
 @media (max-width: 899px) and (max-height: 700px) {
+  .game { --decw: clamp(44px, min(15vw, 6.8vh), 72px); --decw: clamp(44px, min(15vw, 6.8dvh), 72px); --mecw: clamp(58px, min(22vw, 9.8vh), 100px); --mecw: clamp(58px, min(22vw, 9.8dvh), 100px); }
+  .bots .seat { --fs-t: 12px; --fs-b: 10px; --fs-g: 10px; }
   .bots .seat .nm { display: none; } .bots .seat { padding: 3px 4px 4px; gap: 3px; } .dealer-zone .dealer-label { margin-bottom: 1px; } .dealer-zone { padding-top: 0; } .table { padding-top: 6px; padding-bottom: 6px; } .seat.me { padding: 4px 6px 6px; } .seats { gap: 2px; }
-  .dealer-zone .cards { --cw: clamp(44px, min(15vw, 6.8vh), 72px); --cw: clamp(44px, min(15vw, 6.8dvh), 72px); }
-  .seat.me .cards { --cw: clamp(58px, min(22vw, 9.8vh), 100px); --cw: clamp(58px, min(22vw, 9.8dvh), 100px); }
 }
+
+/* ---- desktop, every shape: seats in one row along the bottom (the layout from before) */
 @media (min-width: 900px) {
-  .dealer-zone .cards { --cw: clamp(88px, min(8.8vw, 15.5vh), 150px); --cw: clamp(88px, min(8.8vw, 15.5dvh), 150px); }
+  .game { --decw: clamp(88px, min(8.8vw, 15.5vh), 150px); --decw: clamp(88px, min(8.8vw, 15.5dvh), 150px); --bcw: clamp(64px, min(5.9vw, 10.8vh), 100px); --bcw: clamp(64px, min(5.9vw, 10.8dvh), 100px); --mecw: clamp(96px, min(9.8vw, 18vh), 160px); --mecw: clamp(96px, min(9.8vw, 18dvh), 160px); }
   .dealer-zone { min-height: 0; }
-  .bots .cards { --bcw: clamp(64px, min(5.9vw, 10.8vh), 100px); --bcw: clamp(64px, min(5.9vw, 10.8dvh), 100px); --cw: var(--bcw); }
+  .seat.me { flex: 1.5; max-width: 480px; }
   .bots .cards:has(.card:nth-child(4)) { --cw: min(var(--bcw), 4.9vw); }
   .bots .cards:has(.card:nth-child(5)) { --cw: min(var(--bcw), 4.2vw); }
   .bots .cards:has(.card:nth-child(6)) { --cw: min(var(--bcw), 3.6vw); }
-  .seat.me { flex: 1.5; max-width: 480px; }
-  .seat.me .cards { --cw: clamp(96px, min(9.8vw, 18vh), 160px); --cw: clamp(96px, min(9.8vw, 18dvh), 160px); }
-  .seat.me .hands:has(.hand + .hand) .cards { --cw: clamp(64px, min(5.6vw, 10vh), 96px); --cw: clamp(64px, min(5.6vw, 10dvh), 96px); }
-  .seat.me .hands:has(.hand + .hand + .hand) .cards { --cw: clamp(52px, min(4.4vw, 8vh), 76px); --cw: clamp(52px, min(4.4vw, 8dvh), 76px); }
+  .bots .cards:has(.card:nth-child(7)) { --cw: min(var(--bcw), 3.2vw); }
+  .seat.me .cards:has(.card:nth-child(5)) { --cw: min(var(--mecw), 8vw); }
+  .game .seats .seat.me .hands:has(.hand + .hand) .cards { --cw: clamp(64px, min(5.6vw, 10vh), 96px); --cw: clamp(64px, min(5.6vw, 10dvh), 96px); }
+  .game .seats .seat.me .hands:has(.hand + .hand + .hand) .cards { --cw: clamp(52px, min(4.4vw, 8vh), 76px); --cw: clamp(52px, min(4.4vw, 8dvh), 76px); }
 }
-/* desktop, wide window, up to three bots: only a few seats share the row, so cards can be bigger.
-   The 4-5 bot layout switches back to the base desktop sizes above. */
+/* wide window, up to three bots: fewer seats share the row, so cards can be larger */
 @media (min-width: 900px) and (min-aspect-ratio: 3/2) {
-  .dealer-zone .cards { --cw: clamp(88px, min(11vw, 17vh), 170px); --cw: clamp(88px, min(11vw, 17dvh), 170px); }
-  .bots .cards { --bcw: clamp(64px, min(8.4vw, 12vh), 120px); --bcw: clamp(64px, min(8.4vw, 12dvh), 120px); }
-  .bots .cards:has(.card:nth-child(4)) { --cw: min(var(--bcw), 6.2vw); }
-  .bots .cards:has(.card:nth-child(5)) { --cw: min(var(--bcw), 5.2vw); }
-  .bots .cards:has(.card:nth-child(6)) { --cw: min(var(--bcw), 4.4vw); }
-  .seat.me .cards { --cw: clamp(96px, min(13vw, 19vh), 184px); --cw: clamp(96px, min(13vw, 19dvh), 184px); }
-  .seat.me .cards:has(.card:nth-child(4)) { --cw: clamp(80px, min(10.6vw, 16vh), 150px); }
-  .seat.me .cards:has(.card:nth-child(5)) { --cw: clamp(70px, min(8.6vw, 13vh), 130px); }
-  .seat.me .cards:has(.card:nth-child(6)) { --cw: clamp(64px, min(7.4vw, 11vh), 112px); }
-  .game:has(.bots .seat:nth-child(4)) .dealer-zone .cards { --cw: clamp(88px, min(8.8vw, 15.5vh), 150px); --cw: clamp(88px, min(8.8vw, 15.5dvh), 150px); }
-  .game:has(.bots .seat:nth-child(4)) .bots .cards { --bcw: clamp(64px, min(5.9vw, 10.8vh), 100px); --bcw: clamp(64px, min(5.9vw, 10.8dvh), 100px); }
-  .game:has(.bots .seat:nth-child(4)) .bots .cards:has(.card:nth-child(4)) { --cw: min(var(--bcw), 4.9vw); }
-  .game:has(.bots .seat:nth-child(4)) .bots .cards:has(.card:nth-child(5)) { --cw: min(var(--bcw), 4.2vw); }
-  .game:has(.bots .seat:nth-child(4)) .bots .cards:has(.card:nth-child(6)) { --cw: min(var(--bcw), 3.6vw); }
-  .game:has(.bots .seat:nth-child(4)) .seat.me .cards { --cw: clamp(96px, min(9.8vw, 18vh), 160px); --cw: clamp(96px, min(9.8vw, 18dvh), 160px); }
-  .game:has(.bots .seat:nth-child(4)) .seat.me .cards:has(.card:nth-child(5)) { --cw: clamp(80px, min(8vw, 14vh), 130px); }
-  /* splits always win */
-  .game .seats .seat.me .hands:has(.hand + .hand) .cards { --cw: clamp(64px, min(6.4vw, 11vh), 110px); --cw: clamp(64px, min(6.4vw, 11dvh), 110px); }
-  .game .seats .seat.me .hands:has(.hand + .hand + .hand) .cards { --cw: clamp(52px, min(5vw, 8.6vh), 84px); --cw: clamp(52px, min(5vw, 8.6dvh), 84px); }
+  .game:not(:has(.bots .seat:nth-child(4))) { --decw: clamp(88px, min(9.4vw, 14.5vh), 145px); --decw: clamp(88px, min(9.4vw, 14.5dvh), 145px); --bcw: clamp(64px, min(7vw, 10.5vh), 96px); --bcw: clamp(64px, min(7vw, 10.5dvh), 96px); --mecw: clamp(96px, min(11vw, 16.2vh), 156px); --mecw: clamp(96px, min(11vw, 16.2dvh), 156px); }
+  .game:not(:has(.bots .seat:nth-child(4))) .bots .cards:has(.card:nth-child(4)) { --cw: min(var(--bcw), 6.2vw); }
+  .game:not(:has(.bots .seat:nth-child(4))) .bots .cards:has(.card:nth-child(5)) { --cw: min(var(--bcw), 5.2vw); }
+  .game:not(:has(.bots .seat:nth-child(4))) .bots .cards:has(.card:nth-child(6)) { --cw: min(var(--bcw), 4.4vw); }
+  .game:not(:has(.bots .seat:nth-child(4))) .seat.me .cards:has(.card:nth-child(4)) { --cw: min(var(--mecw), 10.6vw); }
+  .game:not(:has(.bots .seat:nth-child(4))) .seat.me .cards:has(.card:nth-child(5)) { --cw: min(var(--mecw), 8.6vw); }
+  .game:not(:has(.bots .seat:nth-child(4))) .seat.me .cards:has(.card:nth-child(6)) { --cw: min(var(--mecw), 7.4vw); }
 }
-/* desktop, tall or square window: stack the bots above you so every hand gets the full
-   width, and size the cards from the window height. --avail is the height left for cards. */
+
+/* ---- desktop, tall or square window: bots sit in a column down the left side,
+   dealer on top and your hand big at the bottom. --avail is the height left for cards. */
 @media (min-width: 900px) and (max-aspect-ratio: 3/2) {
-  .game { --avail: calc(100vh - 430px); --avail: calc(100dvh - 430px); }
-  .game .seats { flex-direction: column; justify-content: flex-end; align-items: stretch; gap: 8px; padding-top: 0; }
-  .game .bots { display: flex; justify-content: center; align-items: flex-end; gap: 12px; flex: none; }
-  .game .bots .seat { flex: 1 1 0; max-width: 360px; transform: none; }
+  .game { --avail: calc(100vh - 430px); --avail: calc(100dvh - 430px); --colw: 190px; --decw: clamp(80px, min(calc(var(--avail) * .19), 15vw), 215px); --mecw: clamp(90px, min(calc(var(--avail) * .264), 16.2vw), 250px); --bcw: clamp(48px, min(calc(((var(--avail) + 49px) / 2 - 66px) / 1.4), 7vw), 84px); }
+  .game:has(.bots .seat:nth-child(3)) { --bcw: clamp(40px, min(calc(((var(--avail) + 49px) / 3 - 66px) / 1.4), 7vw), 84px); }
+  .game:has(.bots .seat:nth-child(4)) { --colw: 290px; --bcw: clamp(40px, min(calc(((var(--avail) + 49px) / 2 - 66px) / 1.4), 5.4vw), 66px); }
+  .game .table { padding-left: var(--colw); }
+  .game .seats { position: static; flex-direction: column; justify-content: flex-end; align-items: stretch; gap: 8px; padding-top: 0; }
+  .game .bots { position: absolute; z-index: 3; left: 12px; top: 150px; bottom: 14px; width: calc(var(--colw) - 24px); display: grid; grid-template-columns: 1fr; align-content: center; justify-items: center; gap: 10px; overflow: visible; }
+  .game:has(.bots .seat:nth-child(4)) .bots { grid-template-columns: 1fr 1fr; grid-auto-flow: column; grid-template-rows: repeat(3, auto); gap: 10px 6px; }
+  .game:has(.bots .seat:nth-child(4)):not(:has(.bots .seat:nth-child(5))) .bots { grid-template-rows: repeat(2, auto); }
+  .game .bots .seat { width: 100%; max-width: none; transform: none; flex: none; }
   .game .seats .seat.me { flex: none; align-self: center; width: min(100%, 780px); max-width: none; transform: none; }
-  .game .dealer-zone { min-height: 0; }
   .game .felt-text { display: none; }
-  .game .dealer-zone .cards { --cw: clamp(80px, min(calc(var(--avail) * .226), 17vw), 250px); }
-  .game .bots .cards { --bcw: clamp(56px, min(calc(var(--avail) * .19), 16vw), 190px); --cw: var(--bcw); }
-  .game .bots .cards:has(.card:nth-child(4)) { --cw: min(var(--bcw), 11vw); }
-  .game .bots .cards:has(.card:nth-child(5)) { --cw: min(var(--bcw), 9.2vw); }
-  .game .bots .cards:has(.card:nth-child(6)) { --cw: min(var(--bcw), 8vw); }
-  .game .bots .cards:has(.card:nth-child(7)) { --cw: min(var(--bcw), 7vw); }
-  .game:has(.bots .seat:nth-child(4)) .bots .cards { --bcw: clamp(50px, min(calc(var(--avail) * .19), 11.5vw), 150px); }
-  .game:has(.bots .seat:nth-child(4)) .bots .cards:has(.card:nth-child(3)) { --cw: min(var(--bcw), 9vw); }
-  .game:has(.bots .seat:nth-child(4)) .bots .cards:has(.card:nth-child(4)) { --cw: min(var(--bcw), 7.2vw); }
-  .game:has(.bots .seat:nth-child(4)) .bots .cards:has(.card:nth-child(5)) { --cw: min(var(--bcw), 6vw); }
-  .game:has(.bots .seat:nth-child(4)) .bots .cards:has(.card:nth-child(6)) { --cw: min(var(--bcw), 5.2vw); }
-  .game:has(.bots .seat:nth-child(4)) .bots .cards:has(.card:nth-child(7)) { --cw: min(var(--bcw), 4.5vw); }
-  .game .seats .seat.me .cards { --cw: clamp(90px, min(calc(var(--avail) * .31), 19vw), 290px); }
-  .game .seats .seat.me .cards:has(.card:nth-child(7)) { --cw: min(clamp(90px, calc(var(--avail) * .31), 290px), 200px); }
-  .game .seats .seat.me .hands:has(.hand + .hand) .cards { --cw: clamp(60px, min(calc(var(--avail) * .31), 14vw), 190px); }
-  .game .seats .seat.me .hands:has(.hand + .hand + .hand) .cards { --cw: clamp(52px, min(calc(var(--avail) * .26), 11.5vw), 130px); }
-  .game .seats .seat.me .hands:has(.hand + .hand + .hand + .hand) .cards { --cw: clamp(46px, min(calc(var(--avail) * .2), 9.4vw), 100px); }
+  .game .shoe-wrap { left: calc(24px - var(--colw)); }
+  .game .bots .cards:has(.card:nth-child(3)) { --cw: min(var(--bcw), 76px); }
+  .game .bots .cards:has(.card:nth-child(4)) { --cw: min(var(--bcw), 60px); }
+  .game .bots .cards:has(.card:nth-child(5)) { --cw: min(var(--bcw), 50px); }
+  .game .bots .cards:has(.card:nth-child(6)) { --cw: min(var(--bcw), 43px); }
+  .game .bots .cards:has(.card:nth-child(7)) { --cw: min(var(--bcw), 38px); }
+  .game:has(.bots .seat:nth-child(4)) .bots .cards:has(.card:nth-child(3)) { --cw: min(var(--bcw), 54px); }
+  .game:has(.bots .seat:nth-child(4)) .bots .cards:has(.card:nth-child(4)) { --cw: min(var(--bcw), 43px); }
+  .game:has(.bots .seat:nth-child(4)) .bots .cards:has(.card:nth-child(5)) { --cw: min(var(--bcw), 36px); }
+  .game:has(.bots .seat:nth-child(4)) .bots .cards:has(.card:nth-child(6)) { --cw: min(var(--bcw), 31px); }
+  .game:has(.bots .seat:nth-child(4)) .bots .cards:has(.card:nth-child(7)) { --cw: min(var(--bcw), 27px); }
+  .game .seats .seat.me .cards:has(.card:nth-child(6)) { --cw: min(var(--mecw), 215px); }
+  .game .seats .seat.me .cards:has(.card:nth-child(7)) { --cw: min(var(--mecw), 185px); }
+  .game .seats .seat.me .hands:has(.hand + .hand) .cards { --cw: clamp(60px, min(calc(var(--avail) * .26), 11vw), 170px); }
+  .game .seats .seat.me .hands:has(.hand + .hand + .hand) .cards { --cw: clamp(46px, min(calc(var(--avail) * .15), 7.4vw), 100px); }
 }
+
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
 
 /* ------------------------------------------------------------ test page */
