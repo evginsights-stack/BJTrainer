@@ -267,8 +267,65 @@ table.idx td.thr { font-weight: 800; white-space: nowrap; }
   .felt-text { font-size: 13px; top: 36%; }
   .toast { font-size: 14px; }
 }
-@media (max-height: 700px) and (max-width: 899px) { .dealer-zone { min-height: 108px; } .dealer-zone .cards { --cw: 48px; } .seat.me .cards { --cw: 58px; } .dock { min-height: 80px; } }
-@media (max-width: 380px) { .seat.me .cards { --cw: 58px; } .chipbtn { width: 52px; height: 52px; font-size: 14px; } .chips { gap: 7px; } }
+@media (max-height: 700px) and (max-width: 899px) { .dealer-zone { min-height: 96px; } .dock { min-height: 80px; } }
+@media (max-width: 380px) { .chipbtn { width: 52px; height: 52px; font-size: 14px; } .chips { gap: 7px; } }
+
+/* ------------------------------------------------- card sizing (big cards)
+   Card width scales with the screen: your own hand is the biggest, then the
+   dealer, then the bots. vh line first, dvh line second (older browsers keep
+   the vh one). :has() rules shrink your hand when you split. */
+@media (max-width: 899px) {
+  .seats { gap: 6px; }
+  .bots { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 2px 0; scrollbar-width: none; }
+  .bots::-webkit-scrollbar { display: none; }
+  .seat.me { flex: none; }
+  .dealer-zone { min-height: 0; }
+  .dealer-zone .cards { --cw: clamp(52px, min(20vw, 8vh), 96px); --cw: clamp(52px, min(20vw, 8dvh), 96px); }
+  .bots { --bcw: clamp(26px, min(10vw, 4.4vh), 42px); --bcw: clamp(26px, min(10vw, 4.4dvh), 42px); }
+  .bots .cards { --cw: var(--bcw); }
+  /* longer bot hands step down so they stay inside their column */
+  .bots .cards:has(.card:nth-child(4)) { --cw: min(var(--bcw), 11.2vw); }
+  .bots .cards:has(.card:nth-child(5)) { --cw: min(var(--bcw), 9.2vw); }
+  .bots .cards:has(.card:nth-child(6)) { --cw: min(var(--bcw), 7.8vw); }
+  .seat.me .cards { --cw: clamp(66px, min(26vw, 11vh), 124px); --cw: clamp(66px, min(26vw, 11dvh), 124px); }
+  /* a bot that splits: put its hands side by side, smaller, so rows do not pile up */
+  .bots .seat:has(.hand + .hand) .hands { flex-wrap: nowrap; gap: 4px; }
+  .bots .seat:has(.hand + .hand) .cards { --cw: clamp(20px, 6.4vw, 25px); }
+  .bots .seat:has(.hand + .hand) .meta { max-width: 56px; gap: 3px; }
+  .bots .seat:has(.hand + .hand) .total small { display: none; }
+  .bots .seat:has(.hand + .hand) .bet { font-size: 10px; padding: 1px 6px 1px 3px; }
+  .bots .seat:has(.hand + .hand) .total { padding: 1px 7px; }
+  .game .seats .seat.me .hands:has(.hand + .hand) .cards { --cw: clamp(48px, min(16vw, 7.4vh), 72px); --cw: clamp(48px, min(16vw, 7.4dvh), 72px); }
+  .game .seats .seat.me .hands:has(.hand + .hand + .hand) .cards { --cw: clamp(40px, min(12.5vw, 5.8vh), 60px); --cw: clamp(40px, min(12.5vw, 5.8dvh), 60px); }
+}
+/* up to three bots = one row of bots, so everything can be larger.
+   (:has() cannot nest, so the bigger sizes are the default here and the
+   4-5 bot layouts switch back to the base sizes above.) */
+@media (max-width: 899px) and (min-height: 701px) {
+  .dealer-zone .cards { --cw: clamp(52px, min(24vw, 10.2vh), 110px); --cw: clamp(52px, min(24vw, 10.2dvh), 110px); }
+  .bots { --bcw: clamp(30px, min(13vw, 6.4vh), 58px); --bcw: clamp(30px, min(13vw, 6.4dvh), 58px); }
+  .seat.me .cards { --cw: clamp(70px, min(30vw, 13.4vh), 140px); --cw: clamp(70px, min(30vw, 13.4dvh), 140px); }
+  .game:has(.bots .seat:nth-child(4)) .dealer-zone .cards { --cw: clamp(52px, min(20vw, 8vh), 96px); --cw: clamp(52px, min(20vw, 8dvh), 96px); }
+  .game:has(.bots .seat:nth-child(4)) .bots { --bcw: clamp(26px, min(10vw, 4.4vh), 42px); --bcw: clamp(26px, min(10vw, 4.4dvh), 42px); }
+  .game:has(.bots .seat:nth-child(4)) .seat.me .cards { --cw: clamp(66px, min(26vw, 11vh), 124px); --cw: clamp(66px, min(26vw, 11dvh), 124px); }
+}
+@media (max-width: 899px) and (max-height: 700px) {
+  .bots .seat .nm { display: none; } .bots .seat { padding: 3px 4px 4px; gap: 3px; } .dealer-zone .dealer-label { margin-bottom: 1px; } .dealer-zone { padding-top: 0; } .table { padding-top: 6px; padding-bottom: 6px; } .seat.me { padding: 4px 6px 6px; } .seats { gap: 2px; }
+  .dealer-zone .cards { --cw: clamp(44px, min(15vw, 6.8vh), 72px); --cw: clamp(44px, min(15vw, 6.8dvh), 72px); }
+  .seat.me .cards { --cw: clamp(58px, min(22vw, 9.8vh), 100px); --cw: clamp(58px, min(22vw, 9.8dvh), 100px); }
+}
+@media (min-width: 900px) {
+  .dealer-zone .cards { --cw: clamp(88px, min(8.8vw, 15.5vh), 150px); --cw: clamp(88px, min(8.8vw, 15.5dvh), 150px); }
+  .dealer-zone { min-height: 0; }
+  .bots .cards { --bcw: clamp(64px, min(5.9vw, 10.8vh), 100px); --bcw: clamp(64px, min(5.9vw, 10.8dvh), 100px); --cw: var(--bcw); }
+  .bots .cards:has(.card:nth-child(4)) { --cw: min(var(--bcw), 4.9vw); }
+  .bots .cards:has(.card:nth-child(5)) { --cw: min(var(--bcw), 4.2vw); }
+  .bots .cards:has(.card:nth-child(6)) { --cw: min(var(--bcw), 3.6vw); }
+  .seat.me { flex: 1.5; max-width: 480px; }
+  .seat.me .cards { --cw: clamp(96px, min(9.8vw, 18vh), 160px); --cw: clamp(96px, min(9.8vw, 18dvh), 160px); }
+  .seat.me .hands:has(.hand + .hand) .cards { --cw: clamp(64px, min(5.6vw, 10vh), 96px); --cw: clamp(64px, min(5.6vw, 10dvh), 96px); }
+  .seat.me .hands:has(.hand + .hand + .hand) .cards { --cw: clamp(52px, min(4.4vw, 8vh), 76px); --cw: clamp(52px, min(4.4vw, 8dvh), 76px); }
+}
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
 
 /* ------------------------------------------------------------ test page */
