@@ -415,6 +415,40 @@ table.idx td.thr { font-weight: 800; white-space: nowrap; }
 .hi-nums { display: flex; gap: 14px; flex-wrap: wrap; font-size: 14px; font-weight: 650; } .hi-nums .pos { color: var(--ok); } .hi-nums .neg { color: var(--bad); }
 .screen .iconbtn { flex: none; }
 
+/* ------------------------------------------------------- session report */
+.tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.tiles.t3 .tile:last-child:nth-child(odd), .tiles.t2 .tile:last-child:nth-child(odd) { grid-column: 1 / -1; }
+@media (min-width: 600px) { .tiles.t4 { grid-template-columns: repeat(4, minmax(0, 1fr)); } .tiles.t3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } .tiles.t3 .tile:last-child:nth-child(odd) { grid-column: auto; } }
+.tile { background: rgba(0,0,0,.22); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.tile small { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--mute); font-weight: 650; }
+.tile b { font-size: 20px; letter-spacing: -.01em; line-height: 1.2; }
+.tile b.warn { color: var(--warn); } .tile b.good { color: var(--ok); } .tile b.bad { color: var(--bad); }
+.tsub { font-size: 12px; color: var(--mute); }
+.whatrow { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+.bigres { font-size: 38px; font-weight: 800; letter-spacing: -.02em; line-height: 1.1; } .bigres.good { color: var(--ok); } .bigres.bad { color: var(--bad); }
+.luckbadge { font-size: 13px; font-weight: 700; padding: 6px 12px; border-radius: 99px; background: var(--panel2); color: var(--ink); white-space: nowrap; }
+.luckbadge.bad { background: rgba(255,107,107,.16); color: #ffb4b4; } .luckbadge.good { background: rgba(83,213,148,.16); color: #9be8c0; }
+.splitbar { display: flex; height: 20px; border-radius: 6px; overflow: hidden; gap: 2px; margin: 2px 0 10px; }
+.splitbar i { display: block; height: 100%; }
+.ledger { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 5px 0; font-size: 14px; }
+.ledger .dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 8px; }
+.ledger.total { border-top: 1px solid var(--line); margin-top: 4px; padding-top: 8px; font-weight: 700; }
+.verdict { font-size: 14px; margin-top: 8px; }
+.legend i.lg-box { background: #4f86c6; }
+.legend i.lg-wh { height: 3px; width: 16px; vertical-align: 3px; background: #93aa9c; border-radius: 2px; }
+.legend i.lg-dia { width: 10px; height: 10px; transform: rotate(45deg); background: #d8dde4; border-radius: 1px; margin: 0 7px 0 1px; }
+.legend i.lg-dash { height: 0; width: 16px; border-top: 2px dashed #e3c068; background: none; border-radius: 0; vertical-align: 3px; }
+.legend i.lg-band { background: rgba(79,134,198,.35); }
+.rtab { width: 100%; border-collapse: collapse; font-size: 14px; }
+.rtab th { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--mute); font-weight: 650; text-align: right; padding: 4px 4px; }
+.rtab td { padding: 7px 4px; text-align: right; border-top: 1px solid var(--line); }
+.rtab th:first-child, .rtab td:first-child { text-align: left; }
+.rtab .good { color: var(--ok); } .rtab .bad { color: var(--bad); } .rtab .warn { color: var(--warn); }
+.rtab .sumrow td { font-weight: 700; }
+.rtab td.barcell { width: 34%; text-align: left; } .hbar { display: inline-block; height: 10px; border-radius: 3px; }
+.seg.compact button { font-size: 13px; padding: 0 2px; min-height: 42px; }
+.tile-lbl { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--mute); font-weight: 650; }
+
 </style>
 </head>
 <body>
@@ -902,6 +936,10 @@ function newStats() {
   };
 }
 function bump(o, ok) { o.n++; if (ok) o.c++; }
+// Per-round bet and bankroll tracking (human seat). One entry per round = one initial bet.
+function newTrack(start) {
+  return { n: 0, sumBet: 0, sumBet2: 0, low: start, runMax: start, maxDrop: 0, streak: 0, maxStreak: 0, bySize: {}, path: [start] };
+}
 
 // ================================================================== Game
 const CHIPS = [50, 100, 150, 200, 250];
@@ -924,13 +962,16 @@ class Game {
       const snap = JSON.parse(JSON.stringify(opts.snapshot));
       this.cfg = snap.cfg; this.S = snap.S;
     } else {
+      const b0 = Number.isFinite(opts.bankroll) && opts.bankroll >= MIN_BET ? opts.bankroll : START_BANKROLL;
       this.S = {
-        bankroll: START_BANKROLL, startBankroll: START_BANKROLL, peak: START_BANKROLL,
+        bankroll: b0, startBankroll: b0, peak: b0,
         bet: MIN_BET, roundNo: 0, rc: 0, quizIn: rng.between(3, 6),
         shoe: opts.shoe || newShoe(this.cfg.decks), stats: newStats(), over: false, startedAt: opts.now || 0
       };
       if (opts.bet) this.S.bet = opts.bet;
+      this.S.stats.tk = newTrack(b0);
     }
+    if (this.S.stats.tk === undefined) this.S.stats.tk = null;   // session saved before bet tracking existed
     this.humanSeat = this.cfg.players - 1;
     this._beginBetting();
   }
@@ -1039,6 +1080,7 @@ class Game {
     if (S.bet < MIN_BET || S.bet > S.bankroll) throw new Error('invalid bet');
     this.pending = null;
     const humanBet = S.bet;
+    R.bankBefore = S.bankroll; R.initBet = humanBet;
     if (this.isCounting()) {
       const tc = this.trueCount(), sug = betRamp(tc);
       const exempt = sug > S.bankroll;
@@ -1304,7 +1346,7 @@ class Game {
     const de = evalCards(d.cards);
     const dealerBust = de.total > 21;
     const results = [];
-    let humanPayout = 0;
+    let humanPayout = 0, rw = 0, rl = 0, rp = 0, rh = 0;
     for (const seat of R.seats) {
       seat.hands.forEach((hand, hi) => {
         const e = evalCards(hand.cards);
@@ -1323,13 +1365,26 @@ class Game {
         if (seat.human) {
           humanPayout += payout + insPay;
           const st = S.stats; st.hands++;
-          if (outcome === 'win' || outcome === 'blackjack') st.wins++; else if (outcome === 'push') st.pushes++; else st.losses++;
+          rh++;
+          if (outcome === 'win' || outcome === 'blackjack') { st.wins++; rw++; } else if (outcome === 'push') { st.pushes++; rp++; } else { st.losses++; rl++; }
           if (outcome === 'blackjack') st.blackjacks++;
         }
       });
     }
     S.bankroll += humanPayout;
     if (S.bankroll > S.peak) S.peak = S.bankroll;
+    const tk = S.stats.tk;
+    if (tk) {
+      const net = S.bankroll - R.bankBefore, b = R.initBet;
+      tk.n++; tk.sumBet += b; tk.sumBet2 += b * b;
+      tk.path.push(S.bankroll);
+      if (S.bankroll < tk.low) tk.low = S.bankroll;
+      if (S.bankroll > tk.runMax) tk.runMax = S.bankroll;
+      if (tk.runMax - S.bankroll > tk.maxDrop) tk.maxDrop = tk.runMax - S.bankroll;
+      if (net < 0) { tk.streak++; if (tk.streak > tk.maxStreak) tk.maxStreak = tk.streak; } else if (net > 0) tk.streak = 0;   // a push neither extends nor breaks a streak
+      const z = tk.bySize[b] || (tk.bySize[b] = { rounds: 0, hands: 0, won: 0, lost: 0, pushed: 0, net: 0 });
+      z.rounds++; z.hands += rh; z.won += rw; z.lost += rl; z.pushed += rp; z.net += net;
+    }
     S.stats.rounds++; S.roundNo++;
     R.results = results;
     this._emit('settle', { results, bankroll: S.bankroll, dealerTotal: de.total, dealerBJ: R.dealerBJ });
@@ -1366,6 +1421,8 @@ class Game {
   }
 
   // ----------------------------------------------------------------- report
+  // A hand that is still in play when the session ends is voided: its stake is returned, not counted as a loss.
+  _openRound() { const R = this.round; return !!R && R.bankBefore !== undefined && !R.results; }
   report(endReason) {
     const S = this.S, st = S.stats, c = this.cfg;
     const pct = o => (o.n ? Math.round(1000 * o.c / o.n) / 10 : null);
@@ -1375,18 +1432,98 @@ class Game {
       version: 1, id: '', startedAt: S.startedAt || 0, endedAt: 0, endReason: endReason || 'ended',
       mode: c.mode, level: c.mode === 'count' ? c.level : null, decks: c.decks, players: c.players, botStyle: c.botStyle, quizOn: c.quizOn,
       rounds: st.rounds, hands: st.hands, wins: st.wins, losses: st.losses, pushes: st.pushes,
-      bankrollStart: S.startBankroll, bankrollEnd: S.bankroll, bankrollPeak: S.peak,
+      bankrollStart: S.startBankroll, bankrollEnd: this._openRound() ? this.round.bankBefore : S.bankroll, bankrollPeak: S.peak,
       acc: { overall: pct(st.strat.all), hard: pct(st.strat.hard), soft: pct(st.strat.soft), pairs: pct(st.strat.pairs), insurance: pct(st.strat.ins) },
       counts: { overall: st.strat.all.n, hard: st.strat.hard.n, soft: st.strat.soft.n, pairs: st.strat.pairs.n, insurance: st.strat.ins.n },
       missed, evGiven: Math.round(st.evGiven * 100) / 100,
       quizRC: pct(st.quizRC), quizRCn: st.quizRC.n, quizTC: pct(st.quizTC), quizTCn: st.quizTC.n,
-      betRamp: pct(st.bet), betRampN: st.bet.n, indexAcc: pct(st.index), indexN: st.index.n
+      betRamp: pct(st.bet), betRampN: st.bet.n, indexAcc: pct(st.index), indexN: st.index.n,
+      ...trackFields(st.tk)
     };
   }
   snapshot() {
     if (this.round.state !== 'BETTING') throw new Error('snapshot only between rounds');
     return JSON.parse(JSON.stringify({ cfg: this.cfg, S: this.S }));
   }
+}
+
+// ============================================================ Session stats and expectations
+// Shrink a long bankroll path to about maxPts points, keeping the first and last points and the high and low of every stretch.
+function decimate(path, maxPts) {
+  const n = path.length;
+  if (n <= maxPts) return path.map((v, i) => [i, v]);
+  const buckets = Math.max(1, Math.floor(maxPts / 2) - 1), out = [[0, path[0]]];
+  for (let b = 0; b < buckets; b++) {
+    const lo = 1 + Math.floor(b * (n - 2) / buckets), hi = b === buckets - 1 ? n - 1 : 1 + Math.floor((b + 1) * (n - 2) / buckets);
+    let iMin = lo, iMax = lo;
+    for (let i = lo; i < hi; i++) { if (path[i] < path[iMin]) iMin = i; if (path[i] > path[iMax]) iMax = i; }
+    if (hi <= lo) continue;
+    const idx = iMin === iMax ? [iMin] : (iMin < iMax ? [iMin, iMax] : [iMax, iMin]);
+    for (const i of idx) out.push([i, path[i]]);
+  }
+  out.push([n - 1, path[n - 1]]);
+  return out;
+}
+function trackFields(tk) {
+  if (!tk) return { totalBet: null, sumBetSq: null, maxBet: null, bankrollLow: null, maxDrop: null, maxLossStreak: null, betSizes: [], path: [], pathN: 0 };
+  const sizes = Object.keys(tk.bySize).map(Number).sort((a, b) => a - b);
+  return {
+    totalBet: tk.sumBet, sumBetSq: tk.sumBet2, maxBet: sizes.length ? sizes[sizes.length - 1] : 0,
+    bankrollLow: tk.low, maxDrop: tk.maxDrop, maxLossStreak: tk.maxStreak,
+    betSizes: sizes.map(b => { const z = tk.bySize[b]; return { bet: b, rounds: z.rounds, hands: z.hands, won: z.won, lost: z.lost, pushed: z.pushed, net: Math.round(z.net * 100) / 100 }; }),
+    path: decimate(tk.path, 200), pathN: tk.n
+  };
+}
+
+// By the book, with these rules, measured by tools/calibrate.mjs over 24 million simulated rounds (8 decks, 2 players).
+// Everything is per round and per initial bet; doubles, splits and blackjacks are already inside these numbers.
+const HOUSE_EDGE = 0.0058;     // measured 0.579% (+/- 0.023%): average loss per dollar of initial bet
+const SD_PER_BET = 1.145;      // measured 1.145: typical swing of one round, in initial bets
+const RESULT_SPLIT = { won: 0.424, pushed: 0.082, lost: 0.494 };   // share of hands won, pushed and lost
+const Z90 = 1.2816, Z95 = 1.6449;
+function normCdf(x) {            // Abramowitz-Stegun 7.1.26
+  const t = 1 / (1 + 0.3275911 * Math.abs(x) / Math.SQRT2), y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x / 2);
+  return x >= 0 ? 0.5 * (1 + y) : 0.5 * (1 - y);
+}
+// Where a by-the-book session ends up: mean and spread from the actual bets, then the 5/10/50/90/95 points.
+function outlook(sumBet, sumBetSq, evGiven) {
+  const mean = -HOUSE_EDGE * sumBet - (evGiven || 0), sd = SD_PER_BET * Math.sqrt(sumBetSq);
+  return { mean, sd, edgeCost: HOUSE_EDGE * sumBet, p5: mean - Z95 * sd, p10: mean - Z90 * sd, p50: mean, p90: mean + Z90 * sd, p95: mean + Z95 * sd };
+}
+function flatOutlook(bet, n) { return outlook(bet * n, bet * bet * n, 0); }
+function luckLabel(z) { return z > 2 ? 'Very lucky' : z > 1 ? 'Lucky' : z >= -1 ? 'About normal' : z >= -2 ? 'Unlucky' : 'Very unlucky'; }
+// How far above or below expected you finished, in typical swings, and how rare that is.
+function luckOf(net, o) {
+  const diff = net - o.mean, z = o.sd > 0 ? diff / o.sd : 0;
+  return { diff, z, below: normCdf(z), label: luckLabel(z) };
+}
+// Chance of running out of money (bankroll under the minimum bet) at some point in n rounds of flat bets.
+function ruinChance(bankroll, n, bet) {
+  if (!(bankroll - MIN_BET > 0)) return 1;
+  if (!(n > 0) || !(bet > 0)) return 0;
+  const mu = -HOUSE_EDGE * bet, sg = SD_PER_BET * bet, sn = sg * Math.sqrt(n);
+  if (2 * HOUSE_EDGE * (bankroll - MIN_BET) / (SD_PER_BET * SD_PER_BET * bet) > 700) return 0;    // far too much bankroll to ever lose (also avoids overflow)
+  const K = bankroll - MIN_BET + 0.5826 * sg;          // results are seen once per round, not continuously
+  const p = normCdf((-K - mu * n) / sn) + Math.exp(-2 * mu * K / (sg * sg)) * normCdf((-K + mu * n) / sn);
+  return Math.max(0, Math.min(1, p));
+}
+// Typical biggest peak-to-low drop over n rounds, in dollars. Ratios of the drop to bet*sqrt(n) were measured in tools/calibrate.mjs.
+// Rows are [rounds, median ratio, 90th-percentile ratio]; the ratio is measured against 1.15 * bet * sqrt(rounds).
+const DROP_RATIO = [[25, 0.957, 1.739], [50, 0.984, 1.845], [100, 1.043, 1.87], [250, 1.1, 1.925], [500, 1.147, 1.983], [1000, 1.182, 2.035], [2000, 1.196, 2.081], [5000, 1.294, 2.162], [10000, 1.373, 2.3], [20000, 1.476, 2.46]];
+function typicalDrop(n, bet) {
+  if (!(n > 0) || !(bet > 0)) return { median: 0, p90: 0 };
+  const T = DROP_RATIO; let a = T[0], b = T[T.length - 1];
+  if (n <= a[0]) b = a; else if (n >= b[0]) a = b; else for (let i = 0; i < T.length - 1; i++) if (n >= T[i][0] && n <= T[i + 1][0]) { a = T[i]; b = T[i + 1]; break; }
+  const f = a === b ? 0 : (Math.log(n) - Math.log(a[0])) / (Math.log(b[0]) - Math.log(a[0]));
+  const scale = 1.15 * bet * Math.sqrt(n);
+  return { median: scale * (a[1] + (b[1] - a[1]) * f), p90: scale * (a[2] + (b[2] - a[2]) * f) };
+}
+// Typical longest losing streak over n rounds (a push neither extends nor ends one).
+const LOSS_P = 0.54, PUSH_P = 0.084;     // measured: 54% of decided rounds are losses, 8.4% of rounds push
+function typicalStreak(n) {
+  const m = Math.max(1, n * (1 - PUSH_P)), q = LOSS_P;
+  const median = Math.max(1, Math.round(Math.log(m * (1 - q)) / Math.log(1 / q)));   // matches the simulation for 25..2000 rounds
+  return { median: Math.min(n, median), p90: Math.min(n, median + 3) };
 }
 
 // ============================================================ Persistence helpers
@@ -1432,6 +1569,15 @@ const CSV_COLS = [
   ['betRampN', r => r.betRampN, (r, v) => { r.betRampN = num(v) || 0; }],
   ['indexAcc', r => r.indexAcc, (r, v) => { r.indexAcc = num(v); }],
   ['indexN', r => r.indexN, (r, v) => { r.indexN = num(v) || 0; }],
+  ['totalBet', r => r.totalBet, (r, v) => { r.totalBet = num(v); }],
+  ['sumBetSq', r => r.sumBetSq, (r, v) => { r.sumBetSq = num(v); }],
+  ['maxBet', r => r.maxBet, (r, v) => { r.maxBet = num(v); }],
+  ['bankrollLow', r => r.bankrollLow, (r, v) => { r.bankrollLow = num(v); }],
+  ['maxDrop', r => r.maxDrop, (r, v) => { r.maxDrop = num(v); }],
+  ['maxLossStreak', r => r.maxLossStreak, (r, v) => { r.maxLossStreak = num(v); }],
+  ['pathN', r => r.pathN, (r, v) => { r.pathN = num(v) || 0; }],
+  ['betSizes', r => JSON.stringify(r.betSizes || []), (r, v) => { try { const a = JSON.parse(v || '[]'); r.betSizes = Array.isArray(a) ? a.slice(0, 50).filter(x => x && Number.isFinite(Number(x.bet))).map(x => ({ bet: Number(x.bet), rounds: num(x.rounds) || 0, hands: num(x.hands) || 0, won: num(x.won) || 0, lost: num(x.lost) || 0, pushed: num(x.pushed) || 0, net: num(x.net) || 0 })) : []; } catch (e) { r.betSizes = []; } }],
+  ['path', r => JSON.stringify(r.path || []), (r, v) => { try { const a = JSON.parse(v || '[]'); r.path = Array.isArray(a) ? a.filter(x => Array.isArray(x) && Number.isFinite(x[0]) && Number.isFinite(x[1])).slice(0, 400) : []; } catch (e) { r.path = []; } }],
   ['missedCells', r => JSON.stringify(r.missed || []), (r, v) => { try { const a = JSON.parse(v || '[]'); r.missed = Array.isArray(a) ? a.filter(x => x && typeof x.cell === 'string').map(x => ({ cell: x.cell, n: num(x.n) || 0, cost: num(x.cost) || 0 })) : []; } catch (e) { r.missed = []; } }]
 ];
 function csvCell(v) {
@@ -1462,7 +1608,8 @@ function blankReport() {
   return { version: 1, id: '', startedAt: 0, endedAt: 0, endReason: 'ended', mode: 'book', level: null, decks: 8, players: 4, botStyle: 'perfect', quizOn: false,
     rounds: 0, hands: 0, wins: 0, losses: 0, pushes: 0, bankrollStart: START_BANKROLL, bankrollEnd: START_BANKROLL, bankrollPeak: START_BANKROLL,
     acc: { overall: null, hard: null, soft: null, pairs: null, insurance: null }, counts: { overall: 0, hard: 0, soft: 0, pairs: 0, insurance: 0 },
-    missed: [], evGiven: 0, quizRC: null, quizRCn: 0, quizTC: null, quizTCn: 0, betRamp: null, betRampN: 0, indexAcc: null, indexN: 0 };
+    missed: [], evGiven: 0, quizRC: null, quizRCn: 0, quizTC: null, quizTCn: 0, betRamp: null, betRampN: 0, indexAcc: null, indexN: 0,
+    totalBet: null, sumBetSq: null, maxBet: null, bankrollLow: null, maxDrop: null, maxLossStreak: null, betSizes: [], path: [], pathN: 0 };
 }
 // Import: returns {reports, skipped}. Rows that do not parse as sessions are skipped, never half-imported.
 function fromCSV(text) {
@@ -1508,6 +1655,8 @@ return {
   botMistake, MISTAKE_P,
   // persistence
   newId, toCSV, fromCSV, parseCSV, mergeHistory, blankReport, CSV_COLS, HISTORY_MAX,
+  // session stats and expectations
+  HOUSE_EDGE, SD_PER_BET, RESULT_SPLIT, Z90, normCdf, outlook, flatOutlook, luckOf, luckLabel, ruinChance, typicalDrop, typicalStreak, decimate,
   // game
   Game, CHIPS, MIN_BET, START_BANKROLL, MAX_HANDS, ORDER, defaultConfig, newStats
 };
@@ -2570,6 +2719,158 @@ function run(BJ, ctx) {
     drive(h, { stopAtBet: true }); ok(h.S.stats.rounds === g.S.stats.rounds + 1, 'play continues after resume');
   });
 
+  // ============================================================ SESSION STATS
+  T('session stats', 'each round records the initial bet, the net result, the bankroll path and the bet-size row', () => {
+    const g = mk(['10', '9'], '10', '7', [], { bet: 100 });
+    g.startRound(); g.act('S');
+    const tk = g.S.stats.tk;
+    eq(tk.n, 1); eq(tk.sumBet, 100); eq(tk.sumBet2, 10000); eq(tk.path, [1000, 1100]); eq(tk.low, 1000); eq(tk.maxDrop, 0);
+    eq(tk.bySize[100], { rounds: 1, hands: 1, won: 1, lost: 0, pushed: 0, net: 100 });
+  });
+  T('session stats', 'a double counts the initial bet only for betting stats, but its full result in the net', () => {
+    const g = mk(['5', '6'], '6', '10', ['10', '10'], { bet: 100 });   // 11 doubles, draws a 10; dealer 16 draws a 10 and busts
+    g.startRound(); g.act('D');
+    const tk = g.S.stats.tk;
+    eq(tk.sumBet, 100, 'edge is measured on the initial bet'); eq(tk.bySize[100].net, 200); eq(g.bankroll, 1200); eq(tk.path, [1000, 1200]);
+  });
+  T('session stats', 'a loss and a push: loss streak grows on losses, a push does not break it, a win resets it', () => {
+    const g = mk(['10', '6'], '10', '7', ['K'], { bet: 100 });
+    // play four rigged rounds by replacing the shoe between rounds
+    const play = (human, up, hole, draws, act) => { g.S.shoe = BJ.shoeFromRanks(rig([['K', 'Q'], human], up, hole, draws, 30)); g.setBet(100); g.startRound(); if (g.pending && g.pending.type === 'action') g.act(act); };
+    play(['10', '6'], '10', '7', ['K'], 'H');   // 26 bust: loss, streak 1
+    play(['10', '8'], '10', '8', [], 'S');      // 18 v 18 push: streak stays 1
+    play(['10', '6'], '10', '9', ['K'], 'H');   // bust: loss, streak 2
+    play(['10', '9'], '10', '7', [], 'S');      // win: streak resets
+    const tk = g.S.stats.tk; eq(tk.n, 4); eq(tk.maxStreak, 2); eq(tk.streak, 0); eq(tk.bySize[100], { rounds: 4, hands: 4, won: 1, lost: 2, pushed: 1, net: -100 });
+    eq(tk.path, [1000, 900, 900, 800, 900]); eq(tk.maxDrop, 200); eq(tk.low, 800);
+  });
+  T('session stats', '300 mixed-bet rounds: every tracked number matches an independent recomputation', () => {
+    for (const mode of ['book', 'count']) {
+      const g = new BJ.Game({ mode, level: 1, decks: 8, players: 4, botStyle: 'casino', quizOn: false }, { bankroll: 100000 });
+      const bets = [], banks = [g.bankroll];
+      for (let i = 0; i < 300; i++) {
+        const b = BJ.CHIPS[(i * 7 + (i >> 2)) % 5]; g.setBet(b); bets.push(b);
+        drive(g, { stopAtBet: true, policy: (gg, p) => (Math.random() < 0.15 ? 'S' : chartPolicy(gg, p)) }); banks.push(g.bankroll);
+      }
+      let sum = 0, sum2 = 0, low = banks[0], run = banks[0], drop = 0, st = 0, best = 0; const by = {};
+      bets.forEach((b, i) => {
+        const net = banks[i + 1] - banks[i]; sum += b; sum2 += b * b; low = Math.min(low, banks[i + 1]); run = Math.max(run, banks[i + 1]); drop = Math.max(drop, run - banks[i + 1]);
+        if (net < 0) { st++; best = Math.max(best, st); } else if (net > 0) st = 0;
+        by[b] = (by[b] || 0) + net;
+      });
+      const r = g.report('ended');
+      eq(r.totalBet, sum, mode); eq(r.sumBetSq, sum2, mode); eq(r.bankrollLow, low, mode); eq(r.maxDrop, drop, mode); eq(r.maxLossStreak, best, mode); eq(r.pathN, 300, mode);
+      eq(r.betSizes.map(z => z.bet), Object.keys(by).map(Number).sort((a, c) => a - c), mode);
+      for (const z of r.betSizes) near(z.net, by[z.bet], 0.01, mode + ' net at ' + z.bet);
+      eq(r.betSizes.reduce((a, z) => a + z.hands, 0), r.hands, mode + ' hands add up'); eq(r.betSizes.reduce((a, z) => a + z.won, 0), r.wins); eq(r.betSizes.reduce((a, z) => a + z.lost, 0), r.losses); eq(r.betSizes.reduce((a, z) => a + z.pushed, 0), r.pushes);
+      near(r.betSizes.reduce((a, z) => a + z.net, 0), r.bankrollEnd - r.bankrollStart, 0.01, mode + ' results add up to the net');
+      eq(r.maxBet, 250); ok(Math.abs(g.S.stats.tk.path[300] - g.bankroll) < 1e-9);
+    }
+  });
+  T('session stats', 'long sessions keep a short path that still contains the true high and low', () => {
+    const path = []; let v = 1000; for (let i = 0; i < 1500; i++) { v += (i * 37 % 11) - 5 - (i > 700 && i < 760 ? 20 : 0); path.push(v); }
+    const d = BJ.decimate(path, 200), vals = d.map(p => p[1]);
+    ok(d.length <= 205 && d.length > 50, 'length ' + d.length); eq(d[0], [0, path[0]]); eq(d[d.length - 1], [path.length - 1, path[path.length - 1]]);
+    eq(Math.max(...vals), Math.max(...path)); eq(Math.min(...vals), Math.min(...path));
+    for (let i = 1; i < d.length; i++) ok(d[i][0] > d[i - 1][0], 'indices increase'); for (const p of d) eq(path[p[0]], p[1]);
+    eq(BJ.decimate([5, 6, 7], 200), [[0, 5], [1, 6], [2, 7]]);
+  });
+  T('session stats', 'new report fields survive the CSV round trip; older rows import as "not tracked"', () => {
+    const g = new BJ.Game({ players: 2 }, { bankroll: 100000 });
+    for (let i = 0; i < 30; i++) { g.setBet(i % 2 ? 100 : 50); drive(g, { stopAtBet: true }); }
+    const r = g.report('ended'); r.id = 'a1'; r.endedAt = 5;
+    const back = BJ.fromCSV(BJ.toCSV([r])).reports[0];
+    for (const k of ['totalBet', 'sumBetSq', 'maxBet', 'bankrollLow', 'maxDrop', 'maxLossStreak', 'pathN']) eq(back[k], r[k], k);
+    eq(back.betSizes, r.betSizes); eq(back.path, r.path);
+    const old = BJ.toCSV([r]).split('\r\n'); const cols = old[0].split(','), cut = ['totalBet', 'sumBetSq', 'maxBet', 'bankrollLow', 'maxDrop', 'maxLossStreak', 'pathN', 'betSizes', 'path'];
+    ok(cut.every(c => cols.indexOf(c) >= 0), 'columns exported');
+    const text = 'id,mode,decks,players,bankrollStart,bankrollEnd,bankrollPeak\r\nold1,book,8,4,1000,900,1100\r\n';
+    const o = BJ.fromCSV(text).reports[0]; eq(o.totalBet, null); eq(o.betSizes, []); eq(o.path, []); eq(o.maxDrop, null);
+  });
+  T('session stats', 'a session resumed from an older snapshot (no tracking) keeps playing and reports "not tracked"', () => {
+    const g = new BJ.Game({ players: 2 }); drive(g, { stopAtBet: true });
+    const snap = JSON.parse(JSON.stringify(g.snapshot())); delete snap.S.stats.tk;
+    const h = new BJ.Game(snap.cfg, { snapshot: snap }); drive(h, { stopAtBet: true }); drive(h, { stopAtBet: true });
+    const r = h.report('ended'); eq(r.totalBet, null); eq(r.betSizes, []); eq(r.path, []); eq(r.pathN, 0); ok(r.rounds >= 3);
+  });
+  T('session stats', 'starting bankroll option: any positive amount; bad values fall back to $1,000', () => {
+    const g = new BJ.Game({ players: 2 }, { bankroll: 5000 });
+    eq(g.bankroll, 5000); eq(g.S.startBankroll, 5000); eq(g.S.peak, 5000); eq(g.S.stats.tk.path, [5000]);
+    drive(g, { stopAtBet: true }); const r = g.report('ended'); eq(r.bankrollStart, 5000); eq(r.path[0], [0, 5000]);
+    for (const bad of [0, -5, NaN, undefined, 'x']) eq(new BJ.Game({ players: 2 }, { bankroll: bad }).bankroll, 1000, String(bad));
+    eq(new BJ.Game({ players: 2 }).bankroll, BJ.START_BANKROLL);
+  });
+  T('session stats', 'normal curve and expected-result maths', () => {
+    near(BJ.normCdf(0), 0.5, 1e-6); near(BJ.normCdf(1.96), 0.975, 0.001); near(BJ.normCdf(-1), 0.1587, 0.001); near(BJ.normCdf(3), 0.99865, 0.0005); near(BJ.normCdf(-8), 0, 1e-6);
+    const o = BJ.flatOutlook(50, 100);
+    near(o.mean, -BJ.HOUSE_EDGE * 5000, 1e-9); near(o.sd, BJ.SD_PER_BET * 50 * 10, 1e-9); near(o.p10, o.mean - 1.2816 * o.sd, 1e-6); near(o.p95, o.mean + 1.6449 * o.sd, 1e-6); eq(o.p50, o.mean);
+    const m = BJ.outlook(7000, 402500, 78); near(m.mean, -BJ.HOUSE_EDGE * 7000 - 78, 1e-9); near(m.sd, BJ.SD_PER_BET * Math.sqrt(402500), 1e-9); near(m.edgeCost, BJ.HOUSE_EDGE * 7000, 1e-9);
+    const big = BJ.outlook(100, 10000, 0), dbl = BJ.outlook(200, 20000, 0); near(dbl.mean, 2 * big.mean, 1e-9); near(dbl.sd, Math.sqrt(2) * big.sd, 1e-9);   // spread grows with the square root, loss with the amount
+    const l = BJ.luckOf(-1000, m); near(l.diff + m.mean, -1000, 1e-9); near(l.z, (-1000 - m.mean) / m.sd, 1e-9); near(l.below, BJ.normCdf(l.z), 1e-9);
+    eq([2.1, 1.5, 0, -0.9, -1.5, -2.5].map(BJ.luckLabel), ['Very lucky', 'Lucky', 'About normal', 'About normal', 'Unlucky', 'Very unlucky']);
+  });
+  T('session stats', 'chance of going broke agrees with the engine simulation (9 million rounds, game over below $50) and behaves sensibly', () => {
+    // simulated: [rounds, bankroll in $50 bets, chance in %] from tools/calibrate.mjs
+    for (const [n, k, pct] of [[100, 17, 15.1], [100, 20, 9.1], [250, 20, 29.3], [500, 30, 27.8], [1000, 50, 21.3], [2000, 100, 7.7], [250, 50, 0.7]]) near(100 * BJ.ruinChance(k * 50, n, 50), pct, 1.3, n + ' rounds, ' + k + ' bets');
+    eq(BJ.ruinChance(49, 100, 50), 1); eq(BJ.ruinChance(50, 100, 50), 1); ok(BJ.ruinChance(1000000, 500, 250) < 1e-9);
+    ok(BJ.ruinChance(2000, 100, 50) < BJ.ruinChance(1000, 100, 50), 'more bankroll, less risk'); ok(BJ.ruinChance(1000, 200, 50) > BJ.ruinChance(1000, 100, 50), 'longer, more risk'); ok(BJ.ruinChance(1000, 100, 100) > BJ.ruinChance(1000, 100, 50), 'bigger bets, more risk');
+    near(BJ.ruinChance(1000, 100, 50), BJ.ruinChance(2000, 100, 100), 0.03, 'doubling bankroll and bet leaves the risk about the same');
+  });
+  T('session stats', 'typical dip and losing-streak figures: grow with length, scale with the bet, match the simulation', () => {
+    const d = n => BJ.typicalDrop(n, 50).median; ok(d(25) < d(100) && d(100) < d(500) && d(500) < d(2000));
+    near(BJ.typicalDrop(100, 100).median, 2 * BJ.typicalDrop(100, 50).median, 1e-6); ok(BJ.typicalDrop(100, 50).p90 > BJ.typicalDrop(100, 50).median);
+    near(BJ.typicalDrop(100, 50).median / 50, 12, 1.5); near(BJ.typicalDrop(500, 50).median / 50, 29.5, 2.5); near(BJ.typicalDrop(1000, 50).p90 / 50, 74, 5);
+    eq([25, 50, 100, 250, 500, 1000, 2000].map(n => BJ.typicalStreak(n).median), [4, 5, 6, 8, 9, 10, 11]);
+    for (const n of [25, 100, 1000]) ok(BJ.typicalStreak(n).p90 > BJ.typicalStreak(n).median);
+    eq(BJ.typicalDrop(0, 50), { median: 0, p90: 0 });
+  });
+  T('session stats', 'the built-in edge, swing and win/push/loss split match 120,000 engine rounds of perfect play', () => {
+    const g = new BJ.Game({ players: 2, decks: 8, botStyle: 'perfect' }, { bankroll: 1e9 });
+    const N = 120000; let sum = 0, sum2 = 0;
+    for (let i = 0; i < N; i++) { const b = g.bankroll; g.setBet(50); drive(g, { stopAtBet: true }); const x = (g.bankroll - b) / 50; sum += x; sum2 += x * x; g.events.length = 0; g.history.length = 0; }
+    const mean = sum / N, sd = Math.sqrt(sum2 / N - mean * mean), st = g.S.stats;
+    near(sd, BJ.SD_PER_BET, 0.02, 'swing per round'); near(mean, -BJ.HOUSE_EDGE, 0.0125, 'edge (one standard error is 0.33%)');
+    near(st.wins / st.hands, BJ.RESULT_SPLIT.won, 0.01); near(st.pushes / st.hands, BJ.RESULT_SPLIT.pushed, 0.006); near(st.losses / st.hands, BJ.RESULT_SPLIT.lost, 0.01);
+    eq(g.report('ended').evGiven, 0, 'perfect play gives up nothing');
+  });
+
+  T('session stats', 'ending a session in the middle of a hand voids that hand: the stake is returned, not booked as a loss', () => {
+    const g = new BJ.Game({ players: 2 }, { bankroll: 1000, bet: 250 });
+    for (let i = 0; i < 3; i++) drive(g, { stopAtBet: true });
+    const settled = g.bankroll, r0 = g.report('ended'); eq(r0.bankrollEnd, settled, 'between rounds nothing is open');
+    g.setBet(250); g.startRound();
+    ok(g.bankroll <= settled - 250 || g.pending.type === 'bet', 'stake is out on the table');
+    if (g.pending && g.pending.type !== 'bet') {
+      const r = g.report('ended');
+      eq(r.bankrollEnd, settled, 'stake returned'); eq(r.rounds, 3); eq(r.path[r.path.length - 1][1], settled); eq(r.totalBet, r0.totalBet);
+      near(r.bankrollEnd - r.bankrollStart, r.betSizes.reduce((a, z) => a + z.net, 0), 0.01, 'net matches the tracked rounds');
+    }
+    // a double or insurance stake in an open round is returned too
+    const h = mk(['5', '6'], 'A', '9', ['10'], { bet: 100 }); h.startRound();
+    if (h.pending.type === 'insurance') h.insurance(true);
+    eq(h.report('ended').bankrollEnd, 1000, 'insurance stake returned');
+    // after settlement a pending quiz is NOT an open hand
+    const q = new BJ.Game({ mode: 'count', level: 1, decks: 8, players: 2, quizOn: true }, { bankroll: 1000 });
+    q.S.quizIn = 1; drive(q, { stop: p => p.type === 'quiz' }); eq(q.pending.type, 'quiz'); eq(q.report('ended').bankrollEnd, q.bankroll);
+  });
+  T('session stats', 'decimate never drops a spike, whatever the path length (201..1500)', () => {
+    for (let n = 201; n <= 1500; n++) {
+      for (const at of [n - 2, 1, n >> 1]) { const p = new Array(n).fill(0); p[at] = 100; const d = BJ.decimate(p, 200); if (!d.some(x => x[1] === 100)) fail('spike at ' + at + ' lost for n=' + n); }
+      const q = new Array(n).fill(100); q[n - 2] = 0; if (!BJ.decimate(q, 200).some(x => x[1] === 0)) fail('dip at n-2 lost for n=' + n);
+    }
+  });
+  T('session stats', 'tiny sessions: streak cannot exceed the number of rounds; long sessions keep growing; huge bankrolls do not overflow', () => {
+    eq(BJ.typicalStreak(1), { median: 1, p90: 1 }); ok(BJ.typicalStreak(2).p90 <= 2); ok(BJ.typicalStreak(3).p90 <= 3);
+    near(BJ.typicalDrop(10000, 50).median / 50, 158, 4); near(BJ.typicalDrop(20000, 50).median / 50, 243, 6); ok(BJ.typicalDrop(5000, 50).median > BJ.typicalDrop(2000, 50).median);
+    eq(BJ.ruinChance(1e9, 1000, 50), 0); ok(Number.isFinite(BJ.ruinChance(25000, 100000, 250)));
+    for (const bad of [25, Infinity, '1000', null, {}, [5000]]) eq(new BJ.Game({ players: 2 }, { bankroll: bad }).bankroll, 1000, String(bad));
+  });
+  T('session stats', 'imported CSV rows cannot carry an oversized path or bet table', () => {
+    const g = new BJ.Game({ players: 2 }, { bankroll: 100000 }); drive(g, { stopAtBet: true });
+    const r = g.report('ended'); r.id = 'big'; r.endedAt = 1; r.path = Array.from({ length: 1000 }, (_, i) => [i, 1000 + i]); r.betSizes = Array.from({ length: 80 }, (_, i) => ({ bet: 50 + i, rounds: 1, hands: 1, won: 1, lost: 0, pushed: 0, net: 50 }));
+    const b = BJ.fromCSV(BJ.toCSV([r])).reports[0]; eq(b.path.length, 400); eq(b.betSizes.length, 50);
+  });
+
   // ================================================================== run
   const results = [];
   const t0 = Date.now();
@@ -2620,7 +2921,7 @@ const Store = (function () {
     del(k) { try { if (ok) localStorage.removeItem(k); delete mem[k]; } catch (e) { /* ignore */ } }
   };
 })();
-const DEFAULT_SETUP = { mode: 'book', level: 1, quizOn: true, decks: 8, players: 4, botStyle: 'perfect' };
+const DEFAULT_SETUP = { mode: 'book', level: 1, quizOn: true, decks: 8, players: 4, botStyle: 'perfect', bankroll: 1000, usualBet: 50 };
 const loadSetup = () => Object.assign({}, DEFAULT_SETUP, Store.get('bjt.setup.v1', {}));
 const saveSetup = s => Store.set('bjt.setup.v1', s);
 const prefs = Object.assign({ speed: 1 }, Store.get('bjt.prefs.v1', {}));
@@ -2652,9 +2953,9 @@ function showSetup(notice) {
   document.onkeydown = null;
   const s = loadSetup();
   const root = h('div', { class: 'screen' });
-  const seg = (label, key, opts, onchange) => {
+  const seg = (label, key, opts, onchange, cls) => {
     const wrap = h('div', { class: 'field' }, h('label', null, label));
-    const bar = h('div', { class: 'seg', role: 'group', 'aria-label': label });
+    const bar = h('div', { class: 'seg' + (cls ? ' ' + cls : ''), role: 'group', 'aria-label': label });
     for (const [val, text] of opts) {
       const b = h('button', { type: 'button', 'aria-pressed': String(s[key] === val), onclick: () => { s[key] = val; saveSetup(s); render(); } }, text);
       bar.append(b);
@@ -2665,7 +2966,7 @@ function showSetup(notice) {
     root.innerHTML = '';
     root.append(
       h('div', { class: 'brand' }, h('div', { class: 'logo' }, '♠'), h('div', null, h('h1', { class: 'title' }, 'Blackjack Trainer'), h('div', { class: 'sub', style: { margin: 0 } }, 'Encore Boston Harbor main-floor rules'))),
-      h('p', { class: 'sub' }, 'Train perfect basic strategy, then Hi-Lo counting. Every session starts with a $1,000 bankroll.')
+      h('p', { class: 'sub' }, 'Train perfect basic strategy, then Hi-Lo counting. Every session starts with the bankroll you pick below.')
     );
     const resume = Store.get('bjt.resume.v1', null);
     if (resume && resume.snapshot) {
@@ -2692,6 +2993,11 @@ function showSetup(notice) {
     p2.append(seg('Bot style', 'botStyle', [['perfect', 'Perfect strategy'], ['casino', 'Casino-style']]));
     p2.append(h('div', { class: 'hint' }, s.botStyle === 'casino' ? 'Bots make realistic mistakes about 15% of the time: never doubling, hitting 12 vs 4–6, standing 16 vs 10, taking insurance.' : 'Bots always play the basic-strategy chart.'));
     root.append(p2);
+    const p3 = h('div', { class: 'card-panel' });
+    p3.append(seg('Starting bankroll', 'bankroll', [[1000, '$1,000'], [2500, '$2,500'], [5000, '$5,000'], [10000, '$10,000'], [25000, '$25,000']], null, 'compact'));
+    if (s.mode === 'book') p3.append(seg('Your usual bet', 'usualBet', BJ.CHIPS.map(c => [c, '$' + c]), null, 'compact'));
+    root.append(p3);
+    if (s.mode === 'book') root.append(expectCard(s));
     const go = h('button', { type: 'button', class: 'btn primary', style: { width: '100%', fontSize: '18px', minHeight: '58px' }, onclick: () => { saveSetup(s); startSession(s); } }, 'Start session');
     root.append(go);
     const row = h('div', { class: 'rowbtns', style: { marginTop: '10px' } }, h('button', { type: 'button', class: 'btn', onclick: () => openChart({}) }, 'Strategy chart'), h('button', { type: 'button', class: 'btn', onclick: () => showHistory(), id: 'histbtn' }, 'History'));
@@ -2714,7 +3020,7 @@ function startSession(setup, opts) {
   if (!(opts && opts.snapshot)) { const old = Store.get('bjt.resume.v1', null); if (old && old.snapshot) abandonResume(old); }
   V.setup = Object.assign({}, setup);
   const cfg = { mode: setup.mode, level: setup.level, decks: setup.decks, players: setup.players, botStyle: setup.botStyle, quizOn: setup.quizOn };
-  V.game = new BJ.Game(cfg, opts && opts.snapshot ? { snapshot: opts.snapshot } : { now: Date.now(), shoe: opts && opts.shoe, bet: opts && opts.bet });
+  V.game = new BJ.Game(cfg, opts && opts.snapshot ? { snapshot: opts.snapshot } : { now: Date.now(), shoe: opts && opts.shoe, bet: (opts && opts.bet) || (setup.mode === 'book' && BJ.CHIPS.includes(setup.usualBet) ? setup.usualBet : undefined), bankroll: setup.bankroll });
   V.ended = false;
   buildGameDom();
   buildSeats();
@@ -3234,31 +3540,245 @@ function saveResume() {
 function barRow(label, v, n) {
   return h('div', { class: 'barrow' }, h('span', { class: 'bl' }, label), h('span', { class: 'bt' }, h('i', { style: { width: (v == null ? 0 : v) + '%' } })), h('span', { class: 'bv num' }, pctText(v), n != null ? h('small', null, ' (' + n + ')') : null));
 }
-function reportBody(r) {
-  const net = r.bankrollEnd - r.bankrollStart;
-  const box = h('div');
-  box.append(
-    h('div', { class: 'grid2' },
-      h('div', { class: 'stat' }, h('small', null, 'Hands played'), h('b', { class: 'num' }, String(r.hands)), h('div', { class: 'hint', style: { margin: 0 } }, r.rounds + ' rounds \u00b7 ' + r.wins + 'W ' + r.losses + 'L ' + r.pushes + 'P')),
-      h('div', { class: 'stat ' + (net > 0 ? 'good' : net < 0 ? 'bad' : '') }, h('small', null, 'Net result'), h('b', { class: 'num' }, signMoney(net)), h('div', { class: 'hint', style: { margin: 0 } }, 'Start ' + money(r.bankrollStart) + ' \u2192 end ' + money(r.bankrollEnd))),
-      h('div', { class: 'stat' }, h('small', null, 'Peak bankroll'), h('b', { class: 'num' }, money(r.bankrollPeak))),
-      h('div', { class: 'stat ' + (r.evGiven > 0 ? 'bad' : 'good') }, h('small', null, 'EV given up'), h('b', { class: 'num' }, money(r.evGiven)), h('div', { class: 'hint', style: { margin: 0 } }, 'from by-the-book mistakes'))),
-    h('div', { class: 'card-panel', style: { marginTop: '12px' } }, h('div', { class: 'lbl' }, 'Strategy accuracy'),
-      h('div', { class: 'bigpct num' }, pctText(r.acc.overall), h('small', null, ' overall (' + r.counts.overall + ' decisions)')),
-      barRow('Hard', r.acc.hard, r.counts.hard), barRow('Soft', r.acc.soft, r.counts.soft), barRow('Pairs', r.acc.pairs, r.counts.pairs)));
+const Z90 = BJ.Z90;
+// ---- number wording used by the report, the setup card and the History strip
+const r10 = v => (Math.abs(v) < 100 ? Math.round(v / 5) * 5 : Math.round(v / 10) * 10);
+const apx = v => signMoney(r10(v));
+const apxAbs = v => money(Math.abs(r10(v)));
+const brokeText = p => (p < 0.01 ? 'under 1%' : p > 0.99 ? 'over 99%' : 'about ' + Math.round(p * 100) + '%');
+const rarity = (p, tail) => { const n = Math.round(1 / Math.max(p, 1e-9)); return (n >= 1000 ? 'Fewer than 1 session in 1,000' : 'Roughly 1 session in ' + n.toLocaleString('en-US')) + ' ends ' + tail + ' at your bet size.'; };
+const tile = (label, value, sub, cls) => h('div', { class: 'tile' }, h('small', null, label), h('b', { class: 'num' + (cls ? ' ' + cls : '') }, value), sub ? h('span', { class: 'tsub' }, sub) : null);
+const tiles = (cls, ...t) => h('div', { class: 'tiles ' + cls }, ...t);
+const panel = (title, ...kids) => h('div', { class: 'card-panel' }, title ? h('div', { class: 'lbl' }, title) : null, ...kids);
+const fine = (text, extra) => h('div', { class: 'hint', style: Object.assign({ marginTop: '10px' }, extra || {}) }, text);
+function niceTicks(lo, hi, want) {
+  const span = Math.max(hi - lo, 1), raw = span / want, mag = Math.pow(10, Math.floor(Math.log10(raw)));
+  const step = [1, 2, 2.5, 5, 10].map(m => m * mag).find(s => s >= raw) || 10 * mag;
+  const out = []; for (let v = Math.ceil(lo / step - 1e-9) * step; v <= hi + 1e-9 && out.length < 40; v += step) out.push(Math.round(v * 100) / 100);
+  return out;
+}
+const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
+const tickMoney = v => (v < 0 ? '−' : '') + '$' + Math.abs(v).toLocaleString('en-US');
+// Draw charts at about their on-screen size so their text stays readable on a phone.
+const chartW = () => Math.max(240, Math.min(640, (document.documentElement.clientWidth || 640) - 76));
+const anchorFor = (x, W) => (x < 80 ? 'start' : x > W - 80 ? 'end' : 'middle');
+const SVG_TXT = '#93aa9c', SVG_GRID = 'rgba(255,255,255,.10)', BOX = '#4f86c6';
+
+// One row of the "where you finished" picture: whiskers = 9 in 10 sessions, box = 8 in 10, diamond = expected, dot = you.
+function rangePlot(o, net) {
+  const W = chartW(), H = 100, L = 16, R = 16, y = 52;
+  const lo0 = Math.min(o.p5, net, 0), hi0 = Math.max(o.p95, net, 0), pad = (hi0 - lo0) * 0.06 || 50;
+  const lo = lo0 - pad, hi = hi0 + pad, X = v => L + (W - L - R) * (v - lo) / (hi - lo);
+  const col = net < o.p10 ? '#ff6b6b' : net > o.p90 ? '#53d594' : '#ecf3ee';
+  let g = '<line x1="' + X(0) + '" x2="' + X(0) + '" y1="28" y2="76" stroke="rgba(255,255,255,.35)" stroke-dasharray="3 3"/><text x="' + X(0) + '" y="94" text-anchor="middle" fill="' + SVG_TXT + '" font-size="11">$0</text>';
+  g += '<line x1="' + X(o.p5) + '" x2="' + X(o.p95) + '" y1="' + y + '" y2="' + y + '" stroke="' + SVG_TXT + '" stroke-width="2"/>';
+  for (const v of [o.p5, o.p95]) g += '<line x1="' + X(v) + '" x2="' + X(v) + '" y1="' + (y - 7) + '" y2="' + (y + 7) + '" stroke="' + SVG_TXT + '" stroke-width="2"/>';
+  g += '<rect x="' + X(o.p10) + '" y="' + (y - 12) + '" width="' + (X(o.p90) - X(o.p10)) + '" height="24" rx="3" fill="' + BOX + '"/>';
+  g += '<rect x="' + (X(o.p50) - 6) + '" y="' + (y - 6) + '" width="12" height="12" fill="#d8dde4" transform="rotate(45 ' + X(o.p50) + ' ' + y + ')"/>';
+  g += '<circle cx="' + X(net) + '" cy="' + y + '" r="7" fill="' + col + '" stroke="#07130e" stroke-width="2"/>';
+  g += '<text x="' + X(net) + '" y="17" text-anchor="' + anchorFor(X(net), W) + '" fill="' + col + '" font-size="12" font-weight="650">You ' + esc(signMoney(net)) + '</text>';
+  return '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc('Where you finished (' + signMoney(net) + ') compared with the range where 8 in 10 sessions land (' + apx(o.p10) + ' to ' + apx(o.p90) + ')') + '" class="trend">' + g + '</svg>';
+}
+
+// Bankroll after every round, with the expected line and the typical-range band when we have them (By the Book).
+function bankrollChart(r, o) {
+  const W = chartW(), narrow = W < 450, H = narrow ? 210 : 240, L = narrow ? 50 : 62, R = 14, T = 24, B = 30, n = Math.max(r.pathN, 1), start = r.bankrollStart;
+  const pts = r.path;
+  const spread = Math.max(r.bankrollPeak - r.bankrollLow, start * 0.1);
+  let lo = r.bankrollLow, hi = r.bankrollPeak;
+  if (o) { lo = Math.min(lo, start + o.mean - Z90 * o.sd); hi = Math.max(hi, start + o.mean + Z90 * o.sd); }
+  lo = Math.max(0, lo, r.bankrollLow - 0.5 * spread); hi = Math.min(hi, r.bankrollPeak + 0.6 * spread);
+  if (hi - lo < 1) { const pad = Math.max(50, start * 0.05); lo = Math.max(0, lo - pad); hi += pad; }
+  const X = i => L + (W - L - R) * i / n, Y = v => T + (1 - (Math.max(lo, Math.min(hi, v)) - lo) / (hi - lo)) * (H - T - B);
+  let g = '';
+  for (const v of niceTicks(lo, hi, 4)) g += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + Y(v) + '" y2="' + Y(v) + '" stroke="' + SVG_GRID + '"/><text x="' + (L - 6) + '" y="' + (Y(v) + 4) + '" text-anchor="end" fill="' + SVG_TXT + '" font-size="11">' + tickMoney(v) + '</text>';
+  for (const v of niceTicks(0, n, 5).filter(Number.isInteger)) g += '<text x="' + X(v) + '" y="' + (H - 8) + '" text-anchor="middle" fill="' + SVG_TXT + '" font-size="11">' + v + '</text>';
+  if (o) {
+    const up = [], dn = [], step = Math.max(1, Math.round(n / 60));
+    for (let i = 0; i <= n; i += step) { const f = i / n, m = start + o.mean * f, s = o.sd * Math.sqrt(f); up.push(X(i).toFixed(1) + ',' + Y(m + Z90 * s).toFixed(1)); dn.unshift(X(i).toFixed(1) + ',' + Y(m - Z90 * s).toFixed(1)); }
+    const m = start + o.mean, s = o.sd; up.push(X(n).toFixed(1) + ',' + Y(m + Z90 * s).toFixed(1)); dn.unshift(X(n).toFixed(1) + ',' + Y(m - Z90 * s).toFixed(1));
+    g += '<polygon points="' + up.concat(dn).join(' ') + '" fill="' + BOX + '" fill-opacity="0.30"/>';
+    g += '<line x1="' + X(0) + '" y1="' + Y(start) + '" x2="' + X(n) + '" y2="' + Y(m) + '" stroke="#e3c068" stroke-width="2" stroke-dasharray="6 4"/>';
+  }
+  g += '<polyline fill="none" stroke="#ecf3ee" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" points="' + pts.map(p => X(p[0]).toFixed(1) + ',' + Y(p[1]).toFixed(1)).join(' ') + '"/>';
+  const mark = (p, color, label) => {
+    if (!p) return '';
+    const x = X(p[0]), yy = Y(p[1]), up = label.startsWith('High') || yy > H - B - 24;   // keep a low point's label off the axis numbers
+    const an = anchorFor(x, W), tx = an === 'end' ? x - 10 : an === 'start' ? x + 10 : x;
+    return '<circle cx="' + x.toFixed(1) + '" cy="' + yy.toFixed(1) + '" r="5" fill="' + color + '" stroke="#07130e" stroke-width="2"/><text x="' + tx.toFixed(1) + '" y="' + (yy + (up ? -9 : 17)).toFixed(1) + '" text-anchor="' + an + '" fill="' + color + '" font-size="11" font-weight="650">' + esc(label) + '</text>';
+  };
+  const pHigh = pts.find(p => p[1] === r.bankrollPeak), pLow = pts.find(p => p[1] === r.bankrollLow);
+  if (r.bankrollPeak > start) g += mark(pHigh, '#53d594', 'High ' + money(r.bankrollPeak));
+  if (r.bankrollLow < r.bankrollEnd || r.bankrollLow < start) g += mark(pLow, '#ff6b6b', 'Low ' + money(r.bankrollLow));
+  const label = 'Bankroll after each round: starts at ' + money(start) + ', high ' + money(r.bankrollPeak) + ', low ' + money(r.bankrollLow) + ', ends at ' + money(r.bankrollEnd);
+  return '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(label) + '" class="trend">' + g + '</svg>';
+}
+
+function strategyPanels(r, box) {
+  box.append(h('div', { class: 'card-panel' }, h('div', { class: 'lbl' }, 'Strategy accuracy'),
+    h('div', { class: 'bigpct num' }, pctText(r.acc.overall), h('small', null, ' overall (' + r.counts.overall + ' decisions)')),
+    barRow('Hard', r.acc.hard, r.counts.hard), barRow('Soft', r.acc.soft, r.counts.soft), barRow('Pairs', r.acc.pairs, r.counts.pairs),
+    h('div', { class: 'hint' }, 'EV given up: ' + money(r.evGiven) + ', the expected value your strategy mistakes cost this session.')));
   if (r.mode === 'count') {
     const p = h('div', { class: 'card-panel' }, h('div', { class: 'lbl' }, 'Card counting'),
-      barRow('Running count quiz', r.quizRC, r.quizRCn), barRow('True count quiz (\u00b11)', r.quizTC, r.quizTCn), barRow('Bet ramp', r.betRamp, r.betRampN));
+      barRow('Running count quiz', r.quizRC, r.quizRCn), barRow('True count quiz (±1)', r.quizTC, r.quizTCn), barRow('Bet ramp', r.betRamp, r.betRampN));
     if (r.level === 2) p.append(barRow('Index plays', r.indexAcc, r.indexN));
     if (!r.quizOn && !r.quizRCn) p.append(h('div', { class: 'hint' }, 'Count quiz was off for this session.'));
     box.append(p);
   }
   const miss = h('div', { class: 'card-panel' }, h('div', { class: 'lbl' }, 'Top missed chart cells'));
   if (!r.missed.length) miss.append(h('div', { class: 'hint', style: { margin: 0 } }, r.counts.overall ? 'No mistakes. Perfect session.' : 'No decisions were graded.'));
-  else r.missed.forEach(m => miss.append(h('div', { class: 'missrow' }, h('span', null, m.cell), h('span', { class: 'num' }, m.n + '\u00d7' + (m.cost ? ' \u00b7 ' + money(m.cost) : '')))));
+  else r.missed.forEach(m => miss.append(h('div', { class: 'missrow' }, h('span', null, m.cell), h('span', { class: 'num' }, m.n + '×' + (m.cost ? ' · ' + money(m.cost) : '')))));
   box.append(miss);
+}
+
+function reportBody(r) {
+  const box = h('div');
+  const net = r.bankrollEnd - r.bankrollStart;
+  const tracked = r.totalBet != null && r.rounds > 0;
+  const book = r.mode === 'book';
+  if (!tracked) {
+    // Saved before bets were tracked (or nothing was played): the old summary, plus a note.
+    box.append(h('div', { class: 'grid2' },
+      h('div', { class: 'stat' }, h('small', null, 'Hands played'), h('b', { class: 'num' }, String(r.hands)), h('div', { class: 'hint', style: { margin: 0 } }, plural(r.rounds, 'round') + ' · ' + r.wins + 'W ' + r.losses + 'L ' + r.pushes + 'P')),
+      h('div', { class: 'stat ' + (net > 0 ? 'good' : net < 0 ? 'bad' : '') }, h('small', null, 'Net result'), h('b', { class: 'num' }, signMoney(net)), h('div', { class: 'hint', style: { margin: 0 } }, 'Start ' + money(r.bankrollStart) + ' → end ' + money(r.bankrollEnd))),
+      h('div', { class: 'stat' }, h('small', null, 'Peak bankroll'), h('b', { class: 'num' }, money(r.bankrollPeak))),
+      h('div', { class: 'stat ' + (r.evGiven > 0 ? 'bad' : 'good') }, h('small', null, 'EV given up'), h('b', { class: 'num' }, money(r.evGiven)), h('div', { class: 'hint', style: { margin: 0 } }, 'from by-the-book mistakes'))));
+    if (r.rounds > 0) box.append(fine('Bet sizes were not tracked for this session, so the new statistics (risk, luck, dips) are not available. Sessions played from now on include them.', { marginBottom: '12px' }));
+    strategyPanels(r, box);
+    return box;
+  }
+
+  const avg = r.totalBet / r.rounds, eff = Math.sqrt(r.sumBetSq / r.rounds);
+  const o = book ? BJ.outlook(r.totalBet, r.sumBetSq, r.evGiven) : null;
+  const lk = o ? BJ.luckOf(net, o) : null;
+
+  // 1. Your betting
+  box.append(panel('1 · Your betting', tiles('t4',
+    tile('Average bet', money(Math.round(avg))), tile('Biggest bet', money(r.maxBet)), tile('Total bet', money(r.totalBet)), tile('Hands played', String(r.hands), plural(r.rounds, 'round') + ''))));
+
+  // 2. Risk at this bet size (By the Book only)
+  if (o) {
+    const dip = BJ.typicalDrop(r.rounds, eff), broke = BJ.ruinChance(r.bankrollStart, r.rounds, eff);
+    box.append(panel('2 · Your risk at this bet size', tiles('t2',
+      tile('Chance of going broke', brokeText(broke), 'in a session this long', broke >= 0.05 ? 'warn' : ''),
+      tile('Your bankroll', Math.round(r.bankrollStart / avg) + '× your bet', money(r.bankrollStart) + ' ÷ ' + money(Math.round(avg))),
+      r.rounds >= 10 ? tile('Normal worst dip', 'about ' + apxAbs(dip.median), '1 in 10 sessions: ' + apxAbs(dip.p90) + '+') : null,
+      tile('Typical range', apx(o.p10) + ' to ' + apx(o.p90), 'expected result ' + apx(o.mean))),
+      fine('Typical range is where 8 in 10 sessions finish at this bet size. A dip is a drop from your highest point to a lower one. Going broke means your bankroll falls under the $50 minimum bet at some point.')));
+  } else {
+    box.append(panel('2 · Your risk at this bet size', fine('Expected-result numbers are shown for By the Book sessions only. With card counting your edge changes with the count, so a single house-edge figure would be misleading.', { marginTop: 0 })));
+  }
+
+  // 3. What happened
+  const happened = panel('3 · What happened');
+  happened.append(h('div', { class: 'whatrow' },
+    h('div', null, h('div', { class: 'tile-lbl' }, 'Net result'), h('div', { class: 'bigres num ' + (net > 0 ? 'good' : net < 0 ? 'bad' : '') }, signMoney(net)),
+      h('div', { class: 'hint', style: { margin: 0 } }, money(r.bankrollStart) + ' → ' + money(r.bankrollEnd) + ' · peak bankroll ' + money(r.bankrollPeak) + ' · lowest ' + money(r.bankrollLow))),
+    lk ? h('span', { class: 'luckbadge ' + (lk.z > 1 ? 'good' : lk.z < -1 ? 'bad' : '') }, lk.label) : null));
+  if (o) {
+    const parts = [{ name: 'House edge', v: -o.edgeCost, c: '#e3c068' }, { name: 'Your mistakes', v: -r.evGiven, c: '#ffb454' }, { name: 'Luck', v: lk.diff, c: lk.diff >= 0 ? '#53d594' : '#ff6b6b' }];
+    const tot = parts.reduce((a, p) => a + Math.abs(p.v), 0) || 1;
+    const eShown = Math.round(parts[0].v), mShown = Math.round(parts[1].v);      // the three rows always add up to the total shown
+    parts[0].shown = eShown; parts[1].shown = mShown; parts[2].shown = Math.round(net) - eShown - mShown;
+    happened.append(h('div', { class: 'lbl', style: { marginTop: '14px' } }, net < 0 ? 'Where your ' + money(Math.abs(net)) + ' loss came from' : 'Where your result came from'),
+      h('div', { class: 'splitbar' }, ...parts.map(p => h('i', { style: { width: Math.max(1, 100 * Math.abs(p.v) / tot) + '%', background: p.c }, title: p.name }))),
+      ...parts.map(p => h('div', { class: 'ledger' }, h('span', null, h('i', { class: 'dot', style: { background: p.c } }), p.name), h('b', { class: 'num' }, signMoney(p.shown)))),
+      h('div', { class: 'ledger total' }, h('span', null, 'Total'), h('b', { class: 'num' }, signMoney(net))),
+      fine('House edge is the casino’s built-in cut of the money you bet, even with perfect play. Luck is whatever is left over.', { marginTop: '6px' }));
+    happened.append(h('div', { class: 'lbl', style: { marginTop: '16px' } }, 'Where you finished vs a typical session'),
+      h('div', { class: 'chartbox', html: rangePlot(o, net) }),
+      h('div', { class: 'legend' }, h('span', null, h('i', { class: 'lg-box' }), '8 in 10 sessions finish in the box'), h('span', null, h('i', { class: 'lg-wh' }), '9 in 10 inside the whiskers'), h('span', null, h('i', { class: 'lg-dia' }), 'expected result')),
+      h('div', { class: 'verdict' }, Math.abs(lk.z) < 0.5 ? 'You finished close to what was expected for your bets.'
+        : lk.z < 0 ? rarity(lk.below, 'this badly or worse') : rarity(1 - lk.below, 'this well or better')));
+  }
+  box.append(happened);
+
+  // 4. Bankroll chart
+  if (r.path && r.path.length > 1) {
+    const c = panel('4 · Bankroll after every round', h('div', { class: 'chartbox', html: bankrollChart(r, o) }));
+    c.append(h('div', { class: 'legend' }, h('span', null, h('i', { style: { background: '#ecf3ee' } }), 'You'),
+      o ? h('span', null, h('i', { class: 'lg-dash' }), 'Expected') : null, o ? h('span', null, h('i', { class: 'lg-band' }), 'Typical range') : null));
+    box.append(c);
+  }
+
+  // 5. Dips and losing streaks
+  const streak = BJ.typicalStreak(r.rounds), dip = BJ.typicalDrop(r.rounds, eff);
+  box.append(panel('5 · Dips', tiles('t3',
+    tile('Your biggest drop', money(r.maxDrop), 'from a high to a later low'),
+    o && r.rounds >= 10 ? tile('Normal biggest drop', 'about ' + apxAbs(dip.median), '1 in 10 sessions: ' + apxAbs(dip.p90) + '+') : null,
+    tile('Longest losing streak', plural(r.maxLossStreak, 'round'), o && r.rounds >= 10 ? 'normal: about ' + streak.median + ' (1 in 10: ' + streak.p90 + '+)' : 'in a row; a push does not break it'))));
+
+  // 6. Hands and results by bet size
+  const sp = BJ.RESULT_SPLIT, hp = x => (r.hands ? Math.round(1000 * x / r.hands) / 10 : 0);
+  const hands = panel('6 · Hands');
+  const hrow = (name, v, ex, color) => h('tr', null, h('td', null, name), h('td', { class: 'num' }, v + '%'), o ? h('td', { class: 'num' }, (Math.round(ex * 1000) / 10) + '%') : null, h('td', { class: 'barcell' }, h('span', { class: 'hbar', style: { width: Math.min(100, v) + '%', background: color } })));
+  hands.append(h('table', { class: 'rtab' }, h('tr', null, h('th', null, ''), h('th', null, 'You'), o ? h('th', null, 'Expected') : null, h('th', null, '')),
+    hrow('Won', hp(r.wins), sp.won, '#53d594'), hrow('Pushed', hp(r.pushes), sp.pushed, '#93aa9c'), hrow('Lost', hp(r.losses), sp.lost, '#ff6b6b')));
+  if (r.betSizes && r.betSizes.length) {
+    const tr = h('table', { class: 'rtab', style: { marginTop: '4px' } }, h('tr', null, ['Bet size', 'Hands', 'Won', 'Lost', 'Pushed', 'Result'].map(t => h('th', null, t))));
+    for (const z of r.betSizes) tr.append(h('tr', null, h('td', { class: 'num' }, money(z.bet)), h('td', { class: 'num' }, String(z.hands)), h('td', { class: 'num' }, String(z.won)), h('td', { class: 'num' }, String(z.lost)), h('td', { class: 'num' }, String(z.pushed)), h('td', { class: 'num ' + (z.net > 0 ? 'good' : z.net < 0 ? 'bad' : '') }, signMoney(z.net))));
+    if (r.betSizes.length > 1) tr.append(h('tr', { class: 'sumrow' }, h('td', null, 'All'), h('td', { class: 'num' }, String(r.hands)), h('td', { class: 'num' }, String(r.wins)), h('td', { class: 'num' }, String(r.losses)), h('td', { class: 'num' }, String(r.pushes)), h('td', { class: 'num ' + (net > 0 ? 'good' : net < 0 ? 'bad' : '') }, signMoney(net))));
+    hands.append(h('div', { class: 'lbl', style: { marginTop: '14px' } }, 'Results by bet size'), tr);
+    hands.append(fine('A hand is one hand played, so a split counts as two. Result includes doubles and insurance.', { marginTop: '6px' }));
+  }
+  box.append(hands);
+
+  // 7. Strategy
+  strategyPanels(r, box);
   return box;
 }
+
+// "What to expect" card on the setup screen: how far a by-the-book session can wander at the chosen bankroll and bet.
+function expectCard(s) {
+  const bet = s.usualBet, bank = s.bankroll, ns = [100, 250, 500];
+  const outs = ns.map(n => BJ.flatOutlook(bet, n)), ruin = ns.map(n => BJ.ruinChance(bank, n, bet));
+  const K = bank - BJ.MIN_BET;
+  const W = chartW(), L = W < 450 ? 72 : 84, R = 14, rowY = i => 46 + i * 46, H = 46 + ns.length * 46 + 12;
+  const lo0 = Math.min(...outs.map(o => o.p5)), hi0 = Math.max(...outs.map(o => o.p95)), pad = (hi0 - lo0) * 0.04;
+  const lo = lo0 - pad, hi = hi0 + pad, X = v => L + (W - L - R) * (v - lo) / (hi - lo);
+  let g = '';
+  for (const v of niceTicks(lo, hi, 5)) g += '<line x1="' + X(v) + '" x2="' + X(v) + '" y1="22" y2="' + (H - 24) + '" stroke="' + SVG_GRID + '"/><text x="' + X(v) + '" y="' + (H - 8) + '" text-anchor="middle" fill="' + SVG_TXT + '" font-size="11">' + tickMoney(v) + '</text>';
+  const showBroke = -K >= lo;
+  if (showBroke) g += '<line x1="' + X(-K) + '" x2="' + X(-K) + '" y1="20" y2="' + (H - 24) + '" stroke="#ff6b6b" stroke-width="1.5" stroke-dasharray="6 4"/><text x="' + (X(-K) + 5) + '" y="14" fill="#ff6b6b" font-size="11">Out of money</text>';
+  ns.forEach((n, i) => {
+    const o = outs[i], y = rowY(i);
+    g += '<text x="' + (L - 10) + '" y="' + (y + 4) + '" text-anchor="end" fill="#ecf3ee" font-size="12">' + n + ' hands</text>';
+    g += '<line x1="' + X(o.p5) + '" x2="' + X(o.p95) + '" y1="' + y + '" y2="' + y + '" stroke="' + SVG_TXT + '" stroke-width="2"/>';
+    for (const v of [o.p5, o.p95]) g += '<line x1="' + X(v) + '" x2="' + X(v) + '" y1="' + (y - 7) + '" y2="' + (y + 7) + '" stroke="' + SVG_TXT + '" stroke-width="2"/>';
+    g += '<rect x="' + X(o.p10) + '" y="' + (y - 12) + '" width="' + (X(o.p90) - X(o.p10)) + '" height="24" rx="3" fill="' + BOX + '"/>';
+    g += '<rect x="' + (X(o.p50) - 6) + '" y="' + (y - 6) + '" width="12" height="12" fill="#d8dde4" transform="rotate(45 ' + X(o.p50) + ' ' + y + ')"/>';
+  });
+  const svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc('Spread of results after 100, 250 and 500 hands at ' + money(bet) + ' bets') + '" class="trend">' + g + '</svg>';
+  const row = (label, f, cls) => h('tr', null, h('td', null, label), ...ns.map((n, i) => h('td', { class: 'num ' + (cls || '') }, f(outs[i], i))));
+  const tbl = h('table', { class: 'rtab' }, h('tr', null, h('th', null, ''), ...ns.map(n => h('th', null, n + ' hands'))),
+    row('Worst 1 in 20', o => apx(o.p5), 'bad'), row('Worst 1 in 10', o => apx(o.p10), 'bad'), row('Middle', o => apx(o.p50)),
+    row('Best 1 in 10', o => apx(o.p90), 'good'), row('Best 1 in 20', o => apx(o.p95), 'good'),
+    h('tr', { class: 'sumrow' }, h('td', null, 'Chance of going broke'), ...ns.map((n, i) => h('td', { class: 'num ' + (ruin[i] >= 0.05 ? 'warn' : '') }, brokeText(ruin[i])))));
+  return h('div', { class: 'card-panel' }, h('div', { class: 'lbl' }, 'What to expect: ' + money(bank) + ' bankroll, ' + money(bet) + ' bets'),
+    h('div', { class: 'legend', style: { marginTop: 0 } }, h('span', null, h('i', { class: 'lg-wh' }), '9 in 10 sessions finish inside the whiskers'), h('span', null, h('i', { class: 'lg-box' }), '8 in 10 inside the box'), h('span', null, h('i', { class: 'lg-dia' }), 'middle result')),
+    h('div', { class: 'chartbox', html: svg }), tbl,
+    h('div', { class: 'hint' }, 'Your bankroll is ' + Math.round(bank / bet) + ' times your bet. ' + (Math.max(...ruin) < 0.01 ? 'At this bankroll, running out of money is very unlikely over these sessions.' : 'Running out of money means falling under the $50 minimum bet.')),
+    h('div', { class: 'hint', style: { fontSize: '12px', color: 'var(--dim)' } }, 'Approximate, for perfect basic strategy with these rules. Mistakes shift everything a little lower.'));
+}
+
+// History strip: expected vs actual across every tracked By the Book session.
+function historyStrip(list) {
+  const t = list.filter(r => r.mode === 'book' && r.totalBet != null && r.rounds > 0);
+  const c = panel('All By the Book sessions');
+  if (!t.length) { c.append(h('div', { class: 'hint', style: { margin: 0 } }, 'Play a By the Book session and your expected result, actual result and luck add up here.')); return c; }
+  let exp = 0, act = 0, v = 0, hands = 0;
+  for (const r of t) { const o = BJ.outlook(r.totalBet, r.sumBetSq, r.evGiven); exp += o.mean; v += o.sd * o.sd; act += r.bankrollEnd - r.bankrollStart; hands += r.hands; }
+  const sd = Math.sqrt(v), z = sd > 0 ? (act - exp) / sd : 0, luckTot = act - exp;
+  c.append(tiles('t4', tile('Sessions', String(t.length), hands.toLocaleString('en-US') + ' hands'),
+    tile('Expected result', apx(exp), 'house edge and mistakes', exp < 0 ? '' : 'good'),
+    tile('Actual result', signMoney(Math.round(act)), '', act > 0 ? 'good' : act < 0 ? 'bad' : ''),
+    tile('Luck so far', apx(luckTot), BJ.luckLabel(z).toLowerCase(), luckTot > 0 ? 'good' : luckTot < 0 ? 'bad' : '')));
+  c.append(h('div', { class: 'hint' }, 'Luck evens out over many sessions. Your mistakes do not, so keep an eye on the expected result and your strategy accuracy.'));
+  if (t.length < list.filter(r => r.mode === 'book').length) c.append(h('div', { class: 'hint', style: { fontSize: '12px', color: 'var(--dim)' } }, 'Sessions saved before bet tracking are not included.'));
+  return c;
+}
+
 function showReport(report, reason, opts) {
   opts = opts || {};
   closeAllOverlays(); document.onkeydown = null;
@@ -3330,7 +3850,7 @@ function showHistory(msg) {
     else { c.append(h('div', { class: 'chartbox', html: lineChart(series, { labels: rows.map(r => shortDate(r.endedAt)), label: title }) }), legend(series.filter(s => s.points.some(Boolean)))); }
     return c;
   };
-  root.append(chartCard('Strategy accuracy over time', stratSeries, list, 'Finish a session to see your accuracy trend.'),
+  root.append(historyStrip(list), chartCard('Strategy accuracy over time', stratSeries, list, 'Finish a session to see your accuracy trend.'),
     chartCard('Count accuracy over time (Card Counting sessions)', countSeries, cnt, 'Play a Card Counting session with the quiz on to see this chart.'));
   const tools = h('div', { class: 'rowbtns', style: { margin: '4px 0 14px' } },
     h('button', { class: 'btn', type: 'button', disabled: !list.length, onclick: () => { const ok = downloadText('blackjack-trainer-history-' + new Date().toISOString().slice(0, 10) + '.csv', BJ.toCSV(list), 'text/csv'); toastBody(ok ? 'CSV saved to your Downloads / Files app.' : 'Could not start the download in this browser.'); } }, 'Export CSV'),
@@ -3372,7 +3892,7 @@ function confirmReset(list) {
 }
 
 // ================================================================ BOOT
-window.BJUI = { showSetup, startSession, openChart, esc, h, money, sgn, Store, loadSetup, saveSetup, closeAllOverlays, V };
+window.BJUI = { showSetup, showHistory, showReport, startSession, openChart, esc, h, money, sgn, Store, loadSetup, saveSetup, closeAllOverlays, V };
 if (qs.get('test') === '1') runTestPage(); else showSetup();
 })();
 
